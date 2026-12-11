@@ -5,7 +5,29 @@ const STORAGE_KEY = "badgequest_offline_v1";
 const SAVE_VERSION = 2;
 const XP_PER_LEVEL = 150;
 const LEVEL_NAMES = ["Novice", "Apprenti", "Contributeur", "Collaborateur", "Merger confirmé", "Maître du Merge"];
-const BONUS = { sprint: 15, note: 5, notesPerDay: 5 };
+const BONUS = { sprint: 15, note: 5, notesPerDay: 5, daily: 20 };
+
+/* ---------- Objectif du jour : petites missions utiles (10 à 15 min) ---------- */
+const DAILY_MISSIONS = [
+  { icon: "✏️", text: "Relis le README et corrige une faute ou une phrase peu claire." },
+  { icon: "🖼️", text: "Ajoute ou mets à jour une capture d'écran de l'appli dans le README." },
+  { icon: "💡", text: "Ouvre une issue avec une vraie idée d'amélioration (titre clair + pourquoi)." },
+  { icon: "🏷️", text: "Range tes issues : ajoute des étiquettes (bug, idée) et ferme celles qui sont réglées." },
+  { icon: "🧹", text: "Supprime les branches déjà fusionnées, sur GitHub et sur ton ordinateur." },
+  { icon: "📝", text: "Écris dans le journal ce que tu as appris cette semaine sur Git." },
+  { icon: "📱", text: "Teste l'appli sur ton téléphone et note un détail à améliorer." },
+  { icon: "🔍", text: "Trouve un petit bug ou un texte à améliorer et ouvre une PR pour le corriger." },
+  { icon: "💬", text: "Va dans l'onglet Discussions d'un projet que tu utilises et réponds à une question que tu connais." },
+  { icon: "⭐", text: "Mets une étoile à un projet open source qui t'a vraiment aidé." },
+  { icon: "📚", text: "Ajoute une précision utile dans BADGES.md (une astuce, un piège à éviter)." },
+  { icon: "🧾", text: "Ajoute une description (« About ») et des sujets (topics) à ton dépôt GitHub." },
+  { icon: "🔐", text: "Vérifie ton e-mail Git (commande « 5. Vérifier l'e-mail ») pour que tes commits comptent bien." },
+  { icon: "🤝", text: "Propose à un ami de faire une petite PR avec toi (commit co-écrit, avec son accord)." },
+  { icon: "🌐", text: "Partage le lien de l'appli en ligne à quelqu'un à qui elle peut servir." },
+  { icon: "👀", text: "Relis une de tes anciennes PR et note ce que tu ferais mieux aujourd'hui." },
+  { icon: "♿", text: "Parcours l'appli au clavier seulement (Tab, Entrée) et note ce qui bloque." },
+  { icon: "🧪", text: "Ouvre l'appli en mode avion et vérifie qu'elle marche toujours hors ligne." }
+];
 
 /* ---------- Quêtes (règles GitHub publiques) ---------- */
 const QUESTS = [
@@ -112,6 +134,7 @@ function defaultState() {
     counts: {},  // { idQuête: nombre } compteur pour les paliers
     theme: "auto",
     reminder: { on: false, time: "19:00", lastDay: null },
+    daily: null, // { day, idx, done, swapped } objectif du jour
     sync: null,  // { at, user, data, error } dernière synchro GitHub
     timer: null // { endAt, pausedLeft, total, label }
   };
@@ -142,6 +165,7 @@ function normalizeState(raw) {
   s.reminder = Object.assign({ on: false, time: "19:00", lastDay: null }, typeof s.reminder === "object" ? s.reminder : {});
   if (!/^\d{2}:\d{2}$/.test(String(s.reminder.time))) s.reminder.time = "19:00";
   if (!s.sync || typeof s.sync !== "object") s.sync = null;
+  if (!s.daily || typeof s.daily !== "object" || !Number.isInteger(s.daily.idx)) s.daily = null;
   s.wakeLock = s.wakeLock !== false;
   s.bonusXp = Number(s.bonusXp) || 0;
   s.sprints = Number(s.sprints) || 0;
@@ -345,6 +369,66 @@ function nextGoal() {
   return null;
 }
 
+/* Mission du jour : la même pour toute la journée, choisie d'après la date. */
+function dailyIndexFor(day) {
+  let h = 0;
+  for (const ch of day) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return h % DAILY_MISSIONS.length;
+}
+
+function currentDaily() {
+  const day = todayKey();
+  if (!state.daily || state.daily.day !== day || !DAILY_MISSIONS[state.daily.idx]) {
+    state.daily = { day, idx: dailyIndexFor(day), done: false, swapped: false };
+  }
+  return state.daily;
+}
+
+function renderDaily() {
+  const d = currentDaily();
+  const m = DAILY_MISSIONS[d.idx];
+  const box = $("daily-box");
+  box.classList.toggle("done", d.done);
+  $("daily-icon").textContent = d.done ? "✅" : m.icon;
+  $("daily-text").textContent = m.text;
+  const doneBtn = $("daily-done-btn");
+  doneBtn.disabled = d.done;
+  doneBtn.textContent = d.done ? "Fait aujourd'hui ✓" : `✓ C'est fait (+${BONUS.daily} XP)`;
+  const swap = $("daily-swap-btn");
+  swap.classList.toggle("hidden", d.done || d.swapped);
+}
+
+function completeDaily() {
+  const d = currentDaily();
+  if (d.done) return;
+  unlockAudio();
+  const before = renderStatus();
+  d.done = true;
+  state.bonusXp += BONUS.daily;
+  bumpStreak();
+  addLog(`🎯 Objectif du jour réussi : ${DAILY_MISSIONS[d.idx].text} (+${BONUS.daily} XP)`);
+  beep(2, 988);
+  vibrate([50, 30, 50]);
+  toast(`🎯 Objectif du jour réussi ! +${BONUS.daily} XP`);
+  afterProgressChange(before);
+  renderDaily();
+}
+
+function swapDaily() {
+  const d = currentDaily();
+  if (d.done || d.swapped) return;
+  d.idx = (d.idx + 1 + Math.floor(Math.random() * (DAILY_MISSIONS.length - 1))) % DAILY_MISSIONS.length;
+  d.swapped = true;
+  saveState();
+  renderDaily();
+  toast("🔀 Nouvelle mission pour aujourd'hui");
+}
+
+function setupDaily() {
+  $("daily-done-btn").addEventListener("click", completeDaily);
+  $("daily-swap-btn").addEventListener("click", swapDaily);
+}
+
 /* ---------- Rendu ---------- */
 function renderStatus() {
   const xp = computeXp();
@@ -368,6 +452,7 @@ function renderStatus() {
   $("quest-pct").textContent = `${questPctAll} %`;
   $("quest-fill").style.width = `${questPctAll}%`;
   renderHome();
+  renderDaily();
   return level;
 }
 
@@ -1150,7 +1235,8 @@ function checkReminder() {
   saveState();
   if (state.streak.lastDay === today) return; // déjà actif aujourd'hui
   const g = nextGoal();
-  const body = g ? `Prochain objectif : ${g.title}. ${g.text}` : "Passe voir ta progression.";
+  const d = currentDaily();
+  const body = !d.done ? `Objectif du jour : ${DAILY_MISSIONS[d.idx].text}` : g ? `Prochain objectif : ${g.title}. ${g.text}` : "Passe voir ta progression.";
   notify("🎯 C'est l'heure de ta quête GitHub", body);
   toast("🎯 Rappel : " + (g ? g.title : "ta quête du jour"));
 }
@@ -1625,7 +1711,7 @@ function init() {
   $("reset-all-btn").addEventListener("click", resetAll);
   document.addEventListener("pointerdown", unlockAudio, { once: true });
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) { tick(); checkReminder(); if (timerRunning()) requestWakeLock(); }
+    if (!document.hidden) { tick(); checkReminder(); renderDaily(); if (timerRunning()) requestWakeLock(); }
   });
 
   setupGitHelper();
@@ -1637,6 +1723,7 @@ function init() {
   setupHome();
   setupSync();
   setupHistory();
+  setupDaily();
   applyTheme();
   renderAll();
   checkReminder();
