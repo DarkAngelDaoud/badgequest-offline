@@ -106,12 +106,13 @@ function defaultState() {
     streak: { count: 0, lastDay: null },
     notesToday: { day: null, count: 0 },
     log: [],
-    user: "", repo: "badgequest-offline", branch: "feat/quest-timer", coName: "", coEmail: "",
+    user: "DarkAngelDaoud", repo: "badgequest-offline", branch: "feat/quest-timer", coName: "", coEmail: "",
     sound: true, vibrate: true,
     steps: {},   // { idQuête: [true, false, …] } étapes cochées
     counts: {},  // { idQuête: nombre } compteur pour les paliers
     theme: "auto",
     reminder: { on: false, time: "19:00", lastDay: null },
+    sync: null,  // { at, user, data, error } dernière synchro GitHub
     timer: null // { endAt, pausedLeft, total, label }
   };
 }
@@ -138,6 +139,7 @@ function normalizeState(raw) {
   if (!["auto", "light", "dark"].includes(s.theme)) s.theme = "auto";
   s.reminder = Object.assign({ on: false, time: "19:00", lastDay: null }, typeof s.reminder === "object" ? s.reminder : {});
   if (!/^\d{2}:\d{2}$/.test(String(s.reminder.time))) s.reminder.time = "19:00";
+  if (!s.sync || typeof s.sync !== "object") s.sync = null;
   s.bonusXp = Number(s.bonusXp) || 0;
   s.sprints = Number(s.sprints) || 0;
   s.version = SAVE_VERSION;
@@ -924,7 +926,7 @@ function setupGitHelper() {
       state[key] = input.value;
       saveState();
       renderCommand();
-      if (key === "user") renderHome();
+      if (key === "user") { $("sync-user").value = input.value; renderHome(); renderSync(); }
     });
   });
   document.querySelectorAll("[data-cmd]").forEach((btn) => {
@@ -1142,6 +1144,186 @@ function setupTheme() {
   }
 }
 
+/* ---------- Synchronisation avec GitHub (API publique, sans connexion) ----------
+   Lit seulement des données publiques. C'est une estimation : GitHub attribue les vrais badges. */
+const API = "https://api.github.com";
+const SYNC_COOLDOWN_MS = 60 * 1000;          // pas plus d'une synchro manuelle par minute
+const AUTO_SYNC_AFTER_MS = 15 * 60 * 1000;   // synchro auto à l'ouverture si la dernière a plus de 15 min
+let syncing = false;
+
+class SyncError extends Error {
+  constructor(message, kind) { super(message); this.kind = kind; }
+}
+
+async function ghGet(path) {
+  let res;
+  try {
+    res = await fetch(API + path, { headers: { Accept: "application/vnd.github+json" } });
+  } catch (e) {
+    throw new SyncError("Pas de connexion à GitHub. Tes derniers chiffres sont gardés.", "offline");
+  }
+  if (res.status === 404) throw new SyncError("Pseudo GitHub introuvable. Vérifie l'orthographe.", "user");
+  if (res.status === 403 || res.status === 429) {
+    const reset = Number(res.headers.get("x-ratelimit-reset"));
+    const when = reset ? ` Réessaie après ${nowHHMM(new Date(reset * 1000))}.` : " Réessaie dans quelques minutes.";
+    throw new SyncError("GitHub limite le nombre de synchros." + when, "limit");
+  }
+  if (!res.ok) throw new SyncError(`GitHub a répondu une erreur (${res.status}).`, "http");
+  return res.json();
+}
+
+async function fetchGithubStats(user) {
+  const u = encodeURIComponent(user);
+  const q = (s) => encodeURIComponent(s).replace(/%20/g, "+");
+  // 1. PR fusionnées (Pull Shark)
+  const merged = await ghGet(`/search/issues?q=${q(`author:${user} type:pr is:merged`)}&per_page=1`);
+  // 2. Étoiles du meilleur dépôt (Starstruck)
+  const repos = await ghGet(`/users/${u}/repos?per_page=100&type=owner&sort=updated`);
+  let best = { stars: 0, name: "" };
+  (Array.isArray(repos) ? repos : []).forEach((r) => {
+    if (r && r.stargazers_count > best.stars) best = { stars: r.stargazers_count, name: String(r.name || "") };
+  });
+  // 3. Issue ou PR fermée moins de 5 min après son ouverture (Quickdraw)
+  const closed = await ghGet(`/search/issues?q=${q(`author:${user} is:closed`)}&per_page=100&sort=created&order=desc`);
+  const quick = (closed.items || []).find((it) => it.closed_at && (Date.parse(it.closed_at) - Date.parse(it.created_at)) < 5 * 60 * 1000);
+  // 4. Commits avec une ligne Co-authored-by (Pair Extraordinaire, estimation)
+  let coCommits = null;
+  try {
+    const co = await ghGet(`/search/commits?q=${q(`author:${user} co-authored-by`)}&per_page=1`);
+    coCommits = Number(co.total_count) || 0;
+  } catch (e) {
+    if (e.kind !== "http") throw e; // recherche de commits parfois indisponible : on l'ignore
+  }
+  return {
+    mergedPrs: Number(merged.total_count) || 0,
+    bestStars: best.stars,
+    bestRepo: best.name,
+    quickdraw: !!quick,
+    quickUrl: quick ? String(quick.html_url || "") : "",
+    coCommits
+  };
+}
+
+function applySync(data) {
+  const before = renderStatus();
+  const toCelebrate = [];
+  const setTo = (id, value) => {
+    const q = questById(id);
+    const prevTier = tierIndex(q);
+    const wasDone = isDone(q);
+    state.counts[id] = Math.max(0, value);
+    const tier = q.tiers.filter((v) => state.counts[id] >= v).length;
+    if (tier >= 1 && !wasDone) { completeQuest(q); toCelebrate.push(id); }
+    else if (tier > prevTier && prevTier >= 1) {
+      addLog(`🏅 ${q.title} : palier ${TIER_NAMES[tier - 1]} atteint (+${TIER_XP} XP)`);
+      notify(`🏅 ${q.title} ${TIER_NAMES[tier - 1]}`, `Palier ${TIER_NAMES[tier - 1]} atteint d'après GitHub.`);
+      toCelebrate.push(id);
+    }
+  };
+  setTo("pull_shark", data.mergedPrs);
+  setTo("starstruck", data.bestStars);
+  if (data.coCommits > 0 && getCount(questById("pair_extraordinaire")) < 1) setTo("pair_extraordinaire", 1);
+  if (data.quickdraw && !isDone(questById("quickdraw"))) { completeQuest(questById("quickdraw")); toCelebrate.push("quickdraw"); }
+  if (data.mergedPrs >= 1 && !isDone(questById("yolo"))) {
+    // Indice seulement : YOLO demande une PR fusionnée sans revue, ce que l'API publique ne dit pas.
+    addLog("💡 Tu as des PR fusionnées : si l'une l'a été sans revue, coche YOLO.");
+  }
+  state.sync = { at: Date.now(), user: state.user, data, error: null };
+  addLog(`🔄 Synchro GitHub : ${data.mergedPrs} PR fusionnées, ⭐ ${data.bestStars} max`);
+  afterProgressChange(before);
+  toCelebrate.forEach((id) => celebrate(id));
+}
+
+async function syncGithub(manual = false) {
+  const user = slug(state.user);
+  if (syncing) return;
+  if (!user) {
+    if (manual) {
+      toast("Renseigne d'abord ton pseudo GitHub.", true);
+      $("sync-user").focus();
+    }
+    return;
+  }
+  if (!navigator.onLine) {
+    if (manual) toast("Hors ligne : la synchro reprendra avec Internet.", true);
+    return;
+  }
+  const last = state.sync && state.sync.at;
+  if (manual && last && Date.now() - last < SYNC_COOLDOWN_MS && state.sync.user === state.user) {
+    toast("Synchro déjà faite il y a moins d'une minute.");
+    return;
+  }
+  syncing = true;
+  renderSync();
+  try {
+    const data = await fetchGithubStats(user);
+    applySync(data);
+    if (manual) toast("🔄 Synchronisé avec GitHub");
+  } catch (e) {
+    const msg = e instanceof SyncError ? e.message : "La synchro a échoué. Réessaie plus tard.";
+    state.sync = Object.assign({}, state.sync || {}, { error: msg, errorAt: Date.now() });
+    saveState();
+    if (manual) toast(msg, true);
+  } finally {
+    syncing = false;
+    renderSync();
+  }
+}
+
+function renderSync() {
+  const s = state.sync || {};
+  const d = s.data;
+  const btn = $("sync-btn");
+  btn.disabled = syncing;
+  btn.textContent = syncing ? "⏳ Synchronisation…" : "🔄 Synchroniser";
+  const status = $("sync-status");
+  if (s.at) {
+    const dt = new Date(s.at);
+    status.textContent = `Dernière synchro : ${pad(dt.getDate())}/${pad(dt.getMonth() + 1)} à ${nowHHMM(dt)}${s.user && s.user !== state.user ? ` (pour ${s.user})` : ""}`;
+  } else {
+    status.textContent = "Jamais synchronisé";
+  }
+  const err = $("sync-error");
+  err.textContent = s.error || "";
+  err.classList.toggle("hidden", !s.error);
+
+  const chips = $("sync-chips");
+  chips.innerHTML = "";
+  if (!d) return;
+  const add = (id, label, value) => {
+    const c = badgeColor(id);
+    const el = document.createElement("span");
+    el.className = "sync-chip";
+    el.style.setProperty("--c1", c.from);
+    el.style.setProperty("--c2", c.to);
+    const b = document.createElement("strong");
+    b.textContent = value;
+    el.append(b, document.createTextNode(" " + label));
+    chips.appendChild(el);
+  };
+  add("pull_shark", "PR fusionnées", String(d.mergedPrs));
+  add("starstruck", d.bestRepo ? `étoiles max (${d.bestRepo})` : "étoiles max", String(d.bestStars));
+  add("quickdraw", "Quickdraw repéré", d.quickdraw ? "✓" : "✗");
+  if (d.coCommits != null) add("pair_extraordinaire", "commits co-écrits", String(d.coCommits));
+}
+
+function setupSync() {
+  const input = $("sync-user");
+  input.value = state.user || "";
+  input.addEventListener("input", () => {
+    state.user = input.value;
+    $("gh-user").value = input.value;
+    saveState();
+    renderHome();
+    renderCommand();
+    renderSync();
+  });
+  $("sync-btn").addEventListener("click", () => syncGithub(true));
+  window.addEventListener("online", () => syncGithub(false));
+  const last = state.sync && state.sync.at;
+  if (!last || Date.now() - last > AUTO_SYNC_AFTER_MS) setTimeout(() => syncGithub(false), 800);
+}
+
 /* ---------- Accueil ---------- */
 function setupHome() {
   $("profile-btn").addEventListener("click", (e) => {
@@ -1172,6 +1354,8 @@ function renderAll() {
   renderTimer();
   renderLog();
   renderCommand();
+  $("sync-user").value = state.user || "";
+  renderSync();
 }
 
 function init() {
@@ -1194,6 +1378,7 @@ function init() {
   setupReminder();
   setupTheme();
   setupHome();
+  setupSync();
   applyTheme();
   renderAll();
   checkReminder();
