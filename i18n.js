@@ -5,6 +5,17 @@
 "use strict";
 
 const I18N_EN = {
+  "Suit le réglage de l'appareil": "Follows your device setting",
+  "Fond blanc": "White background",
+  "Bleu nuit": "Midnight blue",
+  "Néon": "Neon",
+  "Noir, rose et cyan électriques": "Black with electric pink and cyan",
+  "Pastel": "Pastel",
+  "Clair et doux, rose et lavande": "Soft and light, pink and lavender",
+  "Sombre profond": "Deep dark",
+  "Noir pur, économise la batterie (OLED)": "Pure black, saves battery (OLED)",
+  "🎨 Choisir un thème": "🎨 Pick a theme",
+  "Fermer le choix du thème": "Close theme picker",
   "{n} étoiles pour l'instant": "{n} stars so far",
   "{n} étoile pour l'instant": "{n} star so far",
   "⭐ BadgeQuest t'aide ?": "⭐ Is BadgeQuest helping you?",

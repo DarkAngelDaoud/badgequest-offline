@@ -17,7 +17,7 @@ Elle marche sur **PC et téléphone**, et peut s'installer comme une application
 - **Écran d'accueil** : tous les badges en un coup d'œil (grisé = à faire, coloré avec anneau de progression = en cours, brillant = obtenu), prochain objectif, chrono en cours et bouton **« Vérifier sur mon profil »** (page des achievements GitHub).
 - **Un logo par badge** : pictos SVG originaux (éclair, aileron, fusée, duo, planète, étoile, cœur), une couleur par badge et une petite animation quand tu le valides.
 - **Parcours pas à pas** : chaque étape se coche, et les **paliers** (Pull Shark 2/16/128/1024, Pair Extraordinaire, Galaxy Brain, Starstruck) s'affichent en médailles Base, Bronze, Argent et Or avec un compteur.
-- **Mode clair, sombre ou automatique**, et **rappel quotidien** par notification (appli ouverte ou en arrière-plan).
+- **6 thèmes** (bouton 🌓 en haut) : automatique, clair, sombre, **néon**, **pastel** et **sombre profond** (noir pur, économise la batterie des écrans OLED), et **rappel quotidien** par notification (appli ouverte ou en arrière-plan).
 - **Quêtes de badges GitHub** : Quickdraw, Pull Shark, YOLO, Pair Extraordinaire, Galaxy Brain, Starstruck, Public Sponsor, avec le « comment faire » de chacune et le pourcentage de complétion.
 - **Chrono** : sprints de 5 min (Quickdraw) et 3 min, pause, alerte à 1 minute, bip et petite vibration à chaque seconde des 5 dernières, **alarme sonore et vibration bien reconnaissables à la fin**, bouton « Tester le son et la vibration », écran gardé allumé pendant le sprint (téléphone) et notification. Le chrono reste juste même si l'onglet passe en arrière-plan ou si la page est rechargée.
 - **XP, niveaux et série** : Novice → Apprenti → Contributeur → Collaborateur → Merger confirmé → Maître du Merge.

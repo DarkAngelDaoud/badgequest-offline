@@ -207,6 +207,22 @@ test("Raccourcis : le manifeste les déclare et l'appli les reconnaît", async (
   app("resetCountdown()");
 });
 
+test("Thèmes : les 6 palettes s'appliquent et le choix est retenu", () => {
+  freshState();
+  $("theme-btn").click();
+  assert(!$("theme-menu").classList.contains("hidden"), "le menu devrait s'ouvrir");
+  equal(w.document.querySelectorAll("#theme-options input").length, 6, "nombre de thèmes");
+  const bgs = new Set();
+  ["light", "dark", "neon", "pastel", "deep"].forEach((id) => {
+    w.document.querySelector(`#theme-options input[value="${id}"]`).click();
+    equal(w.document.documentElement.dataset.theme, id, "thème appliqué");
+    bgs.add(w.getComputedStyle(w.document.documentElement).getPropertyValue("--bg").trim());
+  });
+  equal(bgs.size, 5, "chaque thème a son fond");
+  equal(app("JSON.parse(localStorage.getItem(STORAGE_KEY)).theme"), "deep", "choix enregistré");
+  equal(app("normalizeState({ completed: [], theme: 'arc-en-ciel' }).theme"), "auto", "thème inconnu");
+});
+
 /* ---------- Lancement ---------- */
 async function run() {
   await loadApp();
