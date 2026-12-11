@@ -676,6 +676,22 @@ pre {
 #log-list li time { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 6px; }
 #log-list li.empty { border: none; background: none; color: var(--muted); }
 
+/* ----- Historique des PR ----- */
+#pr-list { list-style: none; display: grid; gap: 6px; margin-top: 4px; }
+#pr-list li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  background: var(--card-2);
+  border-radius: 10px;
+  border-left: 3px solid #22d3ee;
+  overflow-wrap: anywhere;
+}
+#pr-list li a { color: var(--text); font-weight: 600; text-decoration: none; }
+#pr-list li a:hover, #pr-list li a:focus-visible { text-decoration: underline; }
+#pr-list li.empty { border: none; background: none; color: var(--muted); padding: 4px 0; }
+#pr-more-btn { margin-top: 8px; }
+
 footer { padding: 8px 0 0; }
 
 /* ----- Toast ----- */

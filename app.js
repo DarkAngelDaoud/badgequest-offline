@@ -1240,8 +1240,8 @@ async function ghGet(path) {
 async function fetchGithubStats(user) {
   const u = encodeURIComponent(user);
   const q = (s) => encodeURIComponent(s).replace(/%20/g, "+");
-  // 1. PR fusionnées (Pull Shark)
-  const merged = await ghGet(`/search/issues?q=${q(`author:${user} type:pr is:merged`)}&per_page=1`);
+  // 1. PR fusionnées (Pull Shark) + les 100 plus récentes pour l'historique
+  const merged = await ghGet(`/search/issues?q=${q(`author:${user} type:pr is:merged`)}&per_page=100&sort=created&order=desc`);
   // 2. Étoiles du meilleur dépôt (Starstruck)
   const repos = await ghGet(`/users/${u}/repos?per_page=100&type=owner&sort=updated`);
   let best = { stars: 0, name: "" };
@@ -1261,12 +1261,80 @@ async function fetchGithubStats(user) {
   }
   return {
     mergedPrs: Number(merged.total_count) || 0,
+    prs: compactPrs(merged.items),
     bestStars: best.stars,
     bestRepo: best.name,
     quickdraw: !!quick,
     quickUrl: quick ? String(quick.html_url || "") : "",
     coCommits
   };
+}
+
+/* Garde l'essentiel de chaque PR (titre, lien, dépôt, date de fusion) pour l'historique. */
+function compactPrs(items) {
+  return (Array.isArray(items) ? items : [])
+    .map((it) => {
+      const repo = String(it.repository_url || "").split("/repos/")[1] || "";
+      const url = String(it.html_url || "");
+      return {
+        n: Number(it.number) || 0,
+        title: String(it.title || "").slice(0, 140),
+        url: /^https:\/\/github\.com\//.test(url) ? url : "",
+        repo,
+        at: (it.pull_request && it.pull_request.merged_at) || it.closed_at || it.created_at || null
+      };
+    })
+    .filter((p) => p.url && p.at)
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+}
+
+/* ---------- Historique des PR fusionnées ---------- */
+const HISTORY_SHORT = 8;
+let historyExpanded = false;
+
+function formatDay(iso) {
+  const d = new Date(iso);
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+}
+
+function renderHistory() {
+  const list = $("pr-list");
+  const more = $("pr-more-btn");
+  const info = $("pr-info");
+  list.innerHTML = "";
+  const s = state.sync || {};
+  const prs = s.data && Array.isArray(s.data.prs) ? s.data.prs : null;
+  if (!prs || !prs.length) {
+    const li = document.createElement("li");
+    li.className = "empty";
+    li.textContent = prs ? "Aucune PR fusionnée trouvée pour ce pseudo." : "Clique sur « 🔄 Synchroniser » pour voir tes dernières PR fusionnées.";
+    list.appendChild(li);
+    more.classList.add("hidden");
+    info.textContent = "";
+    return;
+  }
+  const shown = historyExpanded ? prs.slice(0, 30) : prs.slice(0, HISTORY_SHORT);
+  shown.forEach((p) => {
+    const li = document.createElement("li");
+    const a = document.createElement("a");
+    a.href = p.url;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.textContent = p.title || `PR #${p.n}`;
+    const meta = document.createElement("span");
+    meta.className = "pr-meta small muted";
+    const time = document.createElement("time");
+    time.dateTime = p.at;
+    time.textContent = formatDay(p.at);
+    meta.append(document.createTextNode(`${p.repo} #${p.n} • fusionnée le `), time);
+    li.append(a, meta);
+    list.appendChild(li);
+  });
+  more.classList.toggle("hidden", prs.length <= HISTORY_SHORT);
+  more.textContent = historyExpanded ? "Afficher moins" : `Afficher plus (${Math.min(prs.length, 30)})`;
+  more.setAttribute("aria-expanded", String(historyExpanded));
+  const total = s.data.mergedPrs || prs.length;
+  info.textContent = `${total} PR fusionnée${total > 1 ? "s" : ""} au total${s.user ? ` pour ${s.user}` : ""}`;
 }
 
 function applySync(data) {
@@ -1352,6 +1420,7 @@ function renderSync() {
   err.textContent = s.error || "";
   err.classList.toggle("hidden", !s.error);
 
+  renderHistory();
   const chips = $("sync-chips");
   chips.innerHTML = "";
   if (!d) return;
@@ -1370,6 +1439,13 @@ function renderSync() {
   add("starstruck", d.bestRepo ? `étoiles max (${d.bestRepo})` : "étoiles max", String(d.bestStars));
   add("quickdraw", "Quickdraw repéré", d.quickdraw ? "✓" : "✗");
   if (d.coCommits != null) add("pair_extraordinaire", "commits co-écrits", String(d.coCommits));
+}
+
+function setupHistory() {
+  $("pr-more-btn").addEventListener("click", () => {
+    historyExpanded = !historyExpanded;
+    renderHistory();
+  });
 }
 
 function setupSync() {
@@ -1454,6 +1530,7 @@ function init() {
   setupTheme();
   setupHome();
   setupSync();
+  setupHistory();
   applyTheme();
   renderAll();
   checkReminder();

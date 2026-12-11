@@ -20,6 +20,7 @@ Elle marche sur **PC et téléphone**, et peut s'installer comme une application
 - **XP, niveaux et série** : Novice → Apprenti → Contributeur → Collaborateur → Merger confirmé → Maître du Merge.
 - **Générateur de commandes Git** : identité, premier push, branche + PR, commit co-écrit (`Co-authored-by`), nettoyage après merge, vérification de l'e-mail. Ton pseudo et ton dépôt sont insérés automatiquement.
 - **Copie en un clic**, avec un repli si le presse-papiers est bloqué (ouverture en `file://`).
+- **Mes dernières PR** : après une synchro GitHub, la liste de tes pull requests fusionnées (titre, dépôt, date) avec un lien direct vers chacune.
 - **Journal de bord** horodaté.
 - **Export / import JSON** de la progression (pour la sauvegarder ou passer du PC au téléphone).
 - **Aucune donnée envoyée** : tout reste dans le `localStorage` du navigateur.
