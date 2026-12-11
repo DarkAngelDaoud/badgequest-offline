@@ -107,7 +107,7 @@ function defaultState() {
     notesToday: { day: null, count: 0 },
     log: [],
     user: "DarkAngelDaoud", repo: "badgequest-offline", branch: "feat/quest-timer", coName: "", coEmail: "",
-    sound: true, vibrate: true,
+    sound: true, vibrate: true, wakeLock: true,
     steps: {},   // { idQuête: [true, false, …] } étapes cochées
     counts: {},  // { idQuête: nombre } compteur pour les paliers
     theme: "auto",
@@ -122,6 +122,8 @@ let timerInterval = null;
 let warnedOneMinute = false;
 let lastCommand = "";
 let audioCtx = null;
+let lastCountdownBeep = null;
+let wakeLock = null;
 let deferredInstall = null;
 
 function normalizeState(raw) {
@@ -140,6 +142,7 @@ function normalizeState(raw) {
   s.reminder = Object.assign({ on: false, time: "19:00", lastDay: null }, typeof s.reminder === "object" ? s.reminder : {});
   if (!/^\d{2}:\d{2}$/.test(String(s.reminder.time))) s.reminder.time = "19:00";
   if (!s.sync || typeof s.sync !== "object") s.sync = null;
+  s.wakeLock = s.wakeLock !== false;
   s.bonusXp = Number(s.bonusXp) || 0;
   s.sprints = Number(s.sprints) || 0;
   s.version = SAVE_VERSION;
@@ -209,23 +212,69 @@ function unlockAudio() {
   try { audioCtx = new Ctx(); } catch (e) { audioCtx = null; }
 }
 
-function beep(times = 1, freq = 880) {
+/* Joue une suite de notes : [{ f: fréquence, at: début (s), d: durée (s), v: volume }]. */
+function playNotes(notes, type = "sine") {
   if (!state.sound || !audioCtx) return;
   try {
     if (audioCtx.state === "suspended") audioCtx.resume();
-    for (let i = 0; i < times; i++) {
-      const t0 = audioCtx.currentTime + i * 0.3;
+    const now = audioCtx.currentTime + 0.02;
+    notes.forEach((n) => {
+      const t0 = now + n.at;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
-      osc.type = "sine";
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.15, t0);
-      gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.25);
+      osc.type = type;
+      osc.frequency.value = n.f;
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(n.v || 0.15, t0 + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + n.d);
       osc.connect(gain).connect(audioCtx.destination);
       osc.start(t0);
-      osc.stop(t0 + 0.26);
-    }
+      osc.stop(t0 + n.d + 0.02);
+    });
   } catch (e) { /* audio indisponible : on ignore */ }
+}
+
+function beep(times = 1, freq = 880, dur = 0.25) {
+  const notes = [];
+  for (let i = 0; i < times; i++) notes.push({ f: freq, at: i * 0.3, d: dur });
+  playNotes(notes);
+}
+
+/* Alarme de fin de chrono : 3 arpèges montants, bien reconnaissables même dans le bruit. */
+const ALARM_NOTES = [784, 988, 1175, 1568];
+function alarm() {
+  const notes = [];
+  for (let r = 0; r < 3; r++) {
+    ALARM_NOTES.forEach((f, i) => notes.push({ f, at: r * 0.9 + i * 0.12, d: i === ALARM_NOTES.length - 1 ? 0.45 : 0.14, v: 0.22 }));
+  }
+  playNotes(notes, "triangle");
+}
+const ALARM_VIBRATION = [400, 120, 400, 120, 400, 300, 800];
+
+/* Garde l'écran allumé pendant un sprint : sur téléphone, un écran éteint coupe souvent le son. */
+async function requestWakeLock() {
+  if (!state.wakeLock || !("wakeLock" in navigator) || wakeLock || document.hidden) return;
+  try {
+    wakeLock = await navigator.wakeLock.request("screen");
+    wakeLock.addEventListener("release", () => { wakeLock = null; });
+  } catch (e) { wakeLock = null; /* refusé (batterie faible, onglet caché…) */ }
+}
+
+function releaseWakeLock() {
+  if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+}
+
+const timerRunning = () => !!(state.timer && state.timer.pausedLeft == null && secondsLeft() > 0);
+
+function testAlert() {
+  unlockAudio();
+  if (!state.sound && !state.vibrate) { toast("Active le bip ou la vibration pour tester.", true); return; }
+  alarm();
+  if (state.vibrate && navigator.vibrate) vibrate(ALARM_VIBRATION);
+  const parts = [];
+  if (state.sound) parts.push(audioCtx ? "🔊 son" : "🔇 son indisponible");
+  if (state.vibrate) parts.push(navigator.vibrate ? "📳 vibration" : "vibration non prise en charge ici");
+  toast(`Test : ${parts.join(" • ")}`);
 }
 
 function vibrate(pattern) {
@@ -724,6 +773,15 @@ function tick() {
     toast("⚠️ Plus qu'une minute !", true);
     if (document.hidden) notify("⚠️ Plus qu'une minute", `${state.timer.label} : ferme l'issue ou la PR maintenant.`);
   }
+  // 5 dernières secondes : un petit bip et une petite vibration par seconde.
+  if (left > 0 && left <= 5 && state.timer.pausedLeft == null) {
+    const sec = Math.ceil(left);
+    if (sec !== lastCountdownBeep) {
+      lastCountdownBeep = sec;
+      beep(1, 1046, 0.08);
+      vibrate(40);
+    }
+  }
   if (left <= 0 && state.timer.pausedLeft == null) {
     finishCountdown();
     return;
@@ -735,6 +793,8 @@ function startCountdown(seconds, label) {
   unlockAudio();
   clearInterval(timerInterval);
   warnedOneMinute = false;
+  lastCountdownBeep = null;
+  requestWakeLock();
   state.timer = { endAt: Date.now() + seconds * 1000, pausedLeft: null, total: seconds, label };
   addLog(`⏱️ ${label} lancé à ${nowHHMM()} (fin ${nowHHMM(new Date(state.timer.endAt))})`);
   saveState();
@@ -756,8 +816,9 @@ function finishCountdown() {
   renderTimer();
   renderStatus();
   renderLog();
-  beep(3, 880);
-  vibrate([300, 100, 300, 100, 300]);
+  releaseWakeLock();
+  alarm();
+  vibrate(ALARM_VIBRATION);
   $("timer-box").classList.remove("flash");
   void $("timer-box").offsetWidth;
   $("timer-box").classList.add("flash");
@@ -772,9 +833,11 @@ function togglePause() {
     t.endAt = Date.now() + t.pausedLeft * 1000;
     t.pausedLeft = null;
     timerInterval = setInterval(tick, 250);
+    requestWakeLock();
   } else {
     t.pausedLeft = secondsLeft();
     clearInterval(timerInterval);
+    releaseWakeLock();
   }
   saveState();
   renderTimer();
@@ -782,6 +845,7 @@ function togglePause() {
 
 function resetCountdown() {
   clearInterval(timerInterval);
+  releaseWakeLock();
   state.timer = null;
   saveState();
   renderTimer();
@@ -798,6 +862,7 @@ function resumeTimerAfterLoad() {
   }
   warnedOneMinute = secondsLeft() <= 60;
   timerInterval = setInterval(tick, 250);
+  requestWakeLock();
   renderTimer();
 }
 
@@ -1346,6 +1411,7 @@ function renderAll() {
   $("reminder-time").value = state.reminder.time;
   $("sound-toggle").checked = state.sound;
   $("vibrate-toggle").checked = state.vibrate;
+  $("wakelock-toggle").checked = state.wakeLock;
   ["gh-user", "gh-repo", "gh-branch", "co-name", "co-email"].forEach((id, i) => {
     $(id).value = state[["user", "repo", "branch", "coName", "coEmail"][i]] || "";
   });
@@ -1364,12 +1430,21 @@ function init() {
   $("pause-btn").addEventListener("click", togglePause);
   $("reset-btn").addEventListener("click", resetCountdown);
   $("sound-toggle").addEventListener("change", (e) => { state.sound = e.target.checked; unlockAudio(); saveState(); });
-  $("vibrate-toggle").addEventListener("change", (e) => { state.vibrate = e.target.checked; saveState(); });
+  $("vibrate-toggle").addEventListener("change", (e) => { state.vibrate = e.target.checked; saveState(); if (state.vibrate) vibrate(80); });
+  $("wakelock-toggle").addEventListener("change", (e) => {
+    state.wakeLock = e.target.checked;
+    saveState();
+    if (state.wakeLock && timerRunning()) requestWakeLock(); else if (!state.wakeLock) releaseWakeLock();
+  });
+  $("test-alert-btn").addEventListener("click", testAlert);
+  if (!("wakeLock" in navigator)) $("wakelock-row").classList.add("hidden");
   $("export-btn").addEventListener("click", exportJson);
   $("import-file").addEventListener("change", (e) => { importJson(e.target.files[0]); e.target.value = ""; });
   $("reset-all-btn").addEventListener("click", resetAll);
   document.addEventListener("pointerdown", unlockAudio, { once: true });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); checkReminder(); } });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) { tick(); checkReminder(); if (timerRunning()) requestWakeLock(); }
+  });
 
   setupGitHelper();
   setupLog();
