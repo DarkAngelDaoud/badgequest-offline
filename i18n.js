@@ -5,6 +5,16 @@
 "use strict";
 
 const I18N_EN = {
+  "{date} : {n} PR fusionnées": "{date}: {n} merged PRs",
+  "{date} : {n} PR fusionnée": "{date}: {n} merged PR",
+  "{date} : aucune PR": "{date}: no PR",
+  "{n} jours avec au moins une PR fusionnée sur les {w} dernières semaines": "{n} days with at least one merged PR over the last {w} weeks",
+  "📅 Calendrier d'activité": "📅 Activity calendar",
+  "Moins": "Less",
+  "Plus": "More",
+  "L": "M",
+  "M": "W",
+  "V": "F",
   "🧭 Où trouver des questions auxquelles répondre": "🧭 Where to find questions to answer",
   "Ces liens ouvrent les Discussions GitHub encore sans réponse, les plus récentes d'abord. Choisis un sujet que tu connais.": "These links open GitHub Discussions that still have no answer, newest first. Pick a topic you know.",
   "🌍 Communauté GitHub (toutes les questions)": "🌍 GitHub Community (all questions)",

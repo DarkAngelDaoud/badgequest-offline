@@ -1666,6 +1666,7 @@ function renderSync() {
 
   renderHistory();
   renderChart();
+  renderCalendar();
   renderStar();
   const chips = $("sync-chips");
   chips.innerHTML = "";
@@ -1797,6 +1798,65 @@ function renderStar() {
   const d = state.sync && state.sync.data;
   const n = d && Number.isFinite(d.projectStars) ? d.projectStars : null;
   $("star-count").textContent = n == null ? "" : T(n > 1 ? "{n} étoiles pour l'instant" : "{n} étoile pour l'instant", { n });
+}
+
+/* ---------- Calendrier d'activité : une case par jour, couleur selon les PR fusionnées ---------- */
+const CAL_WEEKS = 18;
+
+/* { "2026-12-11": 3, … } : PR fusionnées par jour (heure locale). */
+function prsByDay(prs) {
+  const map = {};
+  (prs || []).forEach((p) => {
+    const t = new Date(p.at);
+    if (isNaN(t)) return;
+    const k = todayKey(t);
+    map[k] = (map[k] || 0) + 1;
+  });
+  return map;
+}
+
+const calLevel = (n) => (n <= 0 ? 0 : n === 1 ? 1 : n <= 3 ? 2 : n <= 6 ? 3 : 4);
+
+function renderCalendar() {
+  const wrap = $("cal-wrap");
+  const s = state.sync || {};
+  const prs = s.data && Array.isArray(s.data.prs) ? s.data.prs : null;
+  wrap.classList.toggle("hidden", !prs || !prs.length);
+  const grid = $("cal-grid");
+  grid.innerHTML = "";
+  if (!prs || !prs.length) return;
+  const byDay = prsByDay(prs);
+  const today = new Date();
+  const start = weekStart(today);
+  start.setDate(start.getDate() - 7 * (CAL_WEEKS - 1));
+  let active = 0;
+  const months = $("cal-months");
+  months.innerHTML = "";
+  for (let wk = 0; wk < CAL_WEEKS; wk++) {
+    const col = document.createElement("div");
+    col.className = "cal-col";
+    for (let d = 0; d < 7; d++) {
+      const day = new Date(start);
+      day.setDate(start.getDate() + wk * 7 + d);
+      const cell = document.createElement("span");
+      if (day > today) { cell.className = "cal-cell future"; col.appendChild(cell); continue; }
+      const k = todayKey(day);
+      const n = byDay[k] || 0;
+      if (n) active += 1;
+      cell.className = `cal-cell l${calLevel(n)}`;
+      cell.title = T(n > 1 ? "{date} : {n} PR fusionnées" : n === 1 ? "{date} : {n} PR fusionnée" : "{date} : aucune PR", { date: formatDay(day), n });
+      col.appendChild(cell);
+    }
+    grid.appendChild(col);
+    // Nom du mois au-dessus de la première semaine qui le commence
+    const first = new Date(start); first.setDate(start.getDate() + wk * 7);
+    const m = document.createElement("span");
+    if (wk === 0 || first.getDate() <= 7) m.textContent = first.toLocaleDateString(LANG === "en" ? "en-GB" : "fr-FR", { month: "short" });
+    months.appendChild(m);
+  }
+  const summary = T("{n} jours avec au moins une PR fusionnée sur les {w} dernières semaines", { n: active, w: CAL_WEEKS });
+  $("cal-summary").textContent = summary;
+  grid.setAttribute("aria-label", summary);
 }
 
 function setupHistory() {
