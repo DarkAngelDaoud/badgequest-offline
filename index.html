@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="BadgeQuest Offline : chrono, quêtes et commandes Git pour débloquer les badges GitHub, 100 % hors ligne." />
+  <meta name="theme-color" content="#0d1117" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>BadgeQuest Offline</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icons/icon-192.png" type="image/png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+
+    <!-- ===== En-tête : niveau, XP, série ===== -->
+    <header class="card" id="hero">
+      <div class="hero-top">
+        <div>
+          <h1>🏆 BadgeQuest <span class="muted">Offline</span></h1>
+          <p id="status-bar" aria-live="polite">Niveau 1 • 0 XP • Série : 0 jour</p>
+        </div>
+        <div class="level-chip" id="level-name">Novice</div>
+      </div>
+      <div class="xp-track" role="progressbar" aria-label="Progression vers le niveau suivant" aria-valuemin="0" aria-valuemax="100">
+        <div id="xp-fill"></div>
+      </div>
+      <p class="small muted" id="xp-next">0 / 150 XP avant le niveau suivant</p>
+      <div class="stats">
+        <div class="stat"><span id="stat-quests">0/7</span><small>quêtes</small></div>
+        <div class="stat"><span id="stat-pct">0 %</span><small>complétion</small></div>
+        <div class="stat"><span id="stat-streak">0 🔥</span><small>série</small></div>
+        <div class="stat"><span id="stat-sprints">0</span><small>sprints</small></div>
+      </div>
+      <button id="install-btn" class="secondary full hidden" type="button">📲 Installer l'application</button>
+    </header>
+
+    <div class="col">
+    <!-- ===== Chrono ===== -->
+    <section class="card" id="timer-box">
+      <h2>⏱️ Chrono de quête</h2>
+      <p class="small muted">Lance le sprint 5 min <strong>au moment où tu ouvres</strong> l'issue ou la PR sur GitHub, puis ferme-la avant la fin.</p>
+      <div id="countdown" aria-live="off">05:00</div>
+      <p id="timer-label" class="small muted center">Prêt</p>
+      <div class="btn-grid">
+        <button id="start-5-btn" type="button">⚡ Sprint 5 min (Quickdraw)</button>
+        <button id="start-3-btn" type="button" class="secondary">Sprint 3 min</button>
+        <button id="pause-btn" type="button" class="secondary">⏸️ Pause</button>
+        <button id="reset-btn" type="button" class="secondary">↺ Réinitialiser</button>
+      </div>
+      <div class="row">
+        <label class="toggle"><input type="checkbox" id="sound-toggle" checked /> 🔊 Bip sonore</label>
+        <label class="toggle"><input type="checkbox" id="vibrate-toggle" checked /> 📳 Vibration</label>
+        <button id="notif-btn" type="button" class="link">🔔 Activer les notifications</button>
+      </div>
+    </section>
+
+    <!-- ===== Quêtes ===== -->
+    <section class="card" id="quests-box">
+      <div class="section-head">
+        <h2>🎯 Quêtes GitHub</h2>
+        <span class="pill" id="quest-pct">0 %</span>
+      </div>
+      <div class="progress-thin"><div id="quest-fill"></div></div>
+      <ul id="quest-list"></ul>
+    </section>
+
+    </div>
+
+    <div class="col">
+    <!-- ===== Générateur de commandes Git ===== -->
+    <section class="card" id="git-box">
+      <h2>🧰 Générateur de commandes Git</h2>
+      <div class="form-grid">
+        <label>Pseudo GitHub
+          <input id="gh-user" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex. DarkAngelDaoud" />
+        </label>
+        <label>Nom du dépôt
+          <input id="gh-repo" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="badgequest-offline" />
+        </label>
+        <label>Nom de branche
+          <input id="gh-branch" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="feat/quest-timer" />
+        </label>
+        <label>Co-auteur (nom)
+          <input id="co-name" type="text" autocomplete="off" placeholder="Prénom Nom (avec son accord)" />
+        </label>
+        <label class="span-2">Co-auteur (e-mail lié à son compte GitHub)
+          <input id="co-email" type="email" autocomplete="off" autocapitalize="off" placeholder="email@exemple.com" />
+        </label>
+      </div>
+      <div class="btn-grid cmd-buttons">
+        <button type="button" class="secondary" data-cmd="config">0. Config identité</button>
+        <button type="button" class="secondary" data-cmd="init">1. Premier push</button>
+        <button type="button" class="secondary" data-cmd="branch">2. Branche + PR</button>
+        <button type="button" class="secondary" data-cmd="coauthor">3. Commit co-auteur</button>
+        <button type="button" class="secondary" data-cmd="sync">4. Après merge</button>
+        <button type="button" class="secondary" data-cmd="check">5. Vérifier l'e-mail</button>
+      </div>
+      <p id="cmd-hint" class="small muted">Choisis une commande ci-dessus.</p>
+      <pre id="git-output" tabindex="0">// La commande apparaîtra ici</pre>
+      <button id="copy-cmd-btn" type="button" class="full">📋 Copier la commande</button>
+    </section>
+
+    <!-- ===== Journal ===== -->
+    <section class="card" id="log-box">
+      <div class="section-head">
+        <h2>📓 Journal de bord</h2>
+        <button id="clear-log-btn" type="button" class="link">Vider</button>
+      </div>
+      <form id="log-form" class="log-form">
+        <input id="log-input" type="text" maxlength="200" placeholder="Note rapide (ex. PR #2 fusionnée)" />
+        <button type="submit">Ajouter</button>
+      </form>
+      <ul id="log-list"></ul>
+    </section>
+
+    <!-- ===== Sauvegarde ===== -->
+    <section class="card" id="save-box">
+      <h2>💾 Sauvegarde</h2>
+      <p class="small muted">Ta progression reste sur cet appareil. Exporte-la pour la garder ou la transférer du PC au téléphone.</p>
+      <div class="btn-grid">
+        <button id="export-btn" type="button">⬇️ Exporter (JSON)</button>
+        <label class="button secondary" for="import-file">⬆️ Importer (JSON)</label>
+        <input id="import-file" type="file" accept="application/json,.json" class="hidden" />
+        <button id="reset-all-btn" type="button" class="danger">🗑️ Tout réinitialiser</button>
+      </div>
+    </section>
+
+    </div>
+
+    <footer class="small muted center">
+      BadgeQuest Offline • fonctionne sans connexion • aucune donnée envoyée
+    </footer>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
