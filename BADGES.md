@@ -88,6 +88,8 @@ Co-authored-by: Prénom Nom <email@exemple.com>
 ## Étape 5 · Les badges qui dépendent des autres
 
 - **Galaxy Brain :** réponds sérieusement à des questions dans l'onglet Discussions (catégorie Q&A) de dépôts publics. C'est l'auteur de la question qui accepte ta réponse.
+  - Où chercher : la [Communauté GitHub](https://github.com/orgs/community/discussions), ou la [recherche des Discussions sans réponse](https://github.com/search?q=is%3Aopen+is%3Aunanswered&type=discussions&s=created&o=desc) (ajoute un mot-clé que tu connais : `git`, `css`, `javascript`…). Ces liens sont aussi dans l'appli, dans le parcours Galaxy Brain.
+  - Bonne réponse = question lue en entier, solution testée, étapes claires, lien vers la doc officielle, et tu reviens voir si la personne a encore besoin d'aide.
 - **Starstruck :** soigne le README, active GitHub Pages pour une démo en ligne, partage le projet là où il est utile. Pas d'échange d'étoiles.
 - **Public Sponsor :** facultatif et payant. Parraine un projet que tu utilises vraiment, en laissant le parrainage public.
 

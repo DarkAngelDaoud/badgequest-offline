@@ -31,6 +31,7 @@ Elle marche sur **PC et téléphone**, et peut s'installer comme une application
 - **Export / import JSON** de la progression (pour la sauvegarder ou passer du PC au téléphone).
 - **Accessible** : liens d'évitement « Aller au contenu / au chrono », navigation complète au clavier avec contour de focus bien visible, chrono annoncé aux lecteurs d'écran (lancement, dernière minute, fin), contrastes vérifiés (WCAG AA) en clair et en sombre, mode « contraste élevé » de Windows et animations réduites respectés.
 - **Français ou anglais** : la langue de l'appareil est choisie automatiquement, et le bouton **FR / EN** en haut change de langue à tout moment (le choix est retenu).
+- **Guide Galaxy Brain** : dans le parcours du badge, des liens vers les Discussions GitHub encore sans réponse (Git, GitHub Pages, CSS, JavaScript, Python, Actions) et des conseils pour écrire une réponse qui sera acceptée.
 - **Raccourcis de l'icône** : sur l'appli installée, un appui long sur l'icône (Android) ou un clic droit (Windows, Mac) propose « Sprint 5 min », « Synchroniser » et « Objectif du jour », qui ouvrent l'appli directement sur la bonne action.
 - **Bouton « ⭐ Mettre une étoile »** en bas de l'appli, qui ouvre la page du dépôt (avec le nombre d'étoiles actuel après une synchro) et un lien pour proposer une idée.
 - **Aucune donnée envoyée** : tout reste dans le `localStorage` du navigateur.

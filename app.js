@@ -703,9 +703,58 @@ function renderQuests() {
       help.appendChild(b);
     }
 
+    if (q.id === "galaxy_brain") help.appendChild(galaxyGuide());
     li.append(main, help);
     list.appendChild(li);
   });
+}
+
+/* ---------- Guide Galaxy Brain : où trouver des questions sans réponse ---------- */
+const GALAXY_TOPICS = [
+  { label: "Git", q: "git" },
+  { label: "GitHub Pages", q: "github pages" },
+  { label: "HTML / CSS", q: "css" },
+  { label: "JavaScript", q: "javascript" },
+  { label: "Python", q: "python" },
+  { label: "GitHub Actions", q: "github actions" }
+];
+const discussionSearch = (q) => `https://github.com/search?q=${encodeURIComponent(`is:open is:unanswered ${q}`)}&type=discussions&s=created&o=desc`;
+
+function galaxyGuide() {
+  const box = document.createElement("div");
+  box.className = "galaxy-guide";
+  const h = document.createElement("h3");
+  h.textContent = T("🧭 Où trouver des questions auxquelles répondre");
+  const p = document.createElement("p");
+  p.className = "small muted";
+  p.textContent = T("Ces liens ouvrent les Discussions GitHub encore sans réponse, les plus récentes d'abord. Choisis un sujet que tu connais.");
+  const links = document.createElement("div");
+  links.className = "galaxy-links";
+  const community = document.createElement("a");
+  community.href = "https://github.com/orgs/community/discussions";
+  community.textContent = T("🌍 Communauté GitHub (toutes les questions)");
+  links.appendChild(community);
+  GALAXY_TOPICS.forEach((t) => {
+    const a = document.createElement("a");
+    a.href = discussionSearch(t.q);
+    a.textContent = t.label;
+    links.appendChild(a);
+  });
+  links.querySelectorAll("a").forEach((a) => { a.target = "_blank"; a.rel = "noopener"; });
+  const tips = document.createElement("ul");
+  tips.className = "galaxy-tips small";
+  [
+    "Lis toute la question et teste ta réponse avant de l'envoyer.",
+    "Donne la solution étape par étape, avec un petit exemple de code si besoin.",
+    "Cite la documentation officielle quand tu peux.",
+    "Reviens voir : si la personne répond, aide-la jusqu'au bout. C'est elle qui marque ta réponse comme acceptée."
+  ].forEach((txt) => {
+    const li = document.createElement("li");
+    li.textContent = T(txt);
+    tips.appendChild(li);
+  });
+  box.append(h, p, links, tips);
+  return box;
 }
 
 /* ---------- Célébration ---------- */

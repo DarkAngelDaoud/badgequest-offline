@@ -457,6 +457,32 @@ a:focus-visible, summary:focus-visible, label.button:focus-within, [tabindex]:fo
 .sw-pastel { background: linear-gradient(135deg, #fbcfe8, #ddd6fe 60%, #bae6fd); }
 .sw-deep { background: #000; }
 
+/* ----- Guide Galaxy Brain ----- */
+.galaxy-guide {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, #a78bfa 45%, var(--border));
+  background: color-mix(in srgb, #a78bfa 10%, var(--card-2));
+}
+.galaxy-guide h3 { font-size: 0.95rem; margin-bottom: 4px; }
+.galaxy-links { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.galaxy-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--btn-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+.galaxy-links a:hover { background: var(--btn-2-hover); }
+.galaxy-tips { padding-left: 18px; display: grid; gap: 3px; }
+
 /* ----- Bouton de langue ----- */
 .lang-btn { font-weight: 800; font-size: 0.85rem; letter-spacing: 0.04em; }
 
