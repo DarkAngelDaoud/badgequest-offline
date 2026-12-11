@@ -133,6 +133,16 @@
     </div>
 
     <div class="col">
+    <!-- ===== Mes pull requests (historique synchronisé) ===== -->
+    <section class="card" id="pr-box" aria-labelledby="pr-title">
+      <div class="section-head">
+        <h2 id="pr-title">🗂️ Mes dernières PR</h2>
+        <span class="small muted" id="pr-info"></span>
+      </div>
+      <ul id="pr-list"></ul>
+      <button id="pr-more-btn" type="button" class="link hidden" aria-controls="pr-list">Afficher plus</button>
+    </section>
+
     <!-- ===== Générateur de commandes Git ===== -->
     <section class="card" id="git-box">
       <h2>🧰 Générateur de commandes Git</h2>
