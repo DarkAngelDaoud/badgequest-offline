@@ -1,9 +1,10 @@
 /* Service worker : met l'appli en cache pour qu'elle marche sans connexion. */
-const CACHE = "badgequest-v1";
+const CACHE = "badgequest-v2";
 const FILES = [
   "./",
   "./index.html",
   "./style.css",
+  "./badges.js",
   "./app.js",
   "./manifest.json",
   "./icons/icon-192.png",
