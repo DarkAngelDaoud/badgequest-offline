@@ -247,6 +247,16 @@ test("Calendrier : une case par jour, colorée selon les PR", () => {
   equal([0, 1, 2, 3, 6, 7].map((n) => app(`calLevel(${n})`)), [0, 1, 2, 2, 3, 4], "niveaux de couleur");
 });
 
+test("Série de contributions : jours d'affilée et record", () => {
+  const now = "new Date('2026-12-11T15:00:00')";
+  const st = (days) => app(`contributionStreak(${JSON.stringify(Object.fromEntries(days.map((d) => [d, 1])))}, ${now})`);
+  equal(st(["2026-12-09", "2026-12-10", "2026-12-11"]), { current: 3, best: 3, today: true }, "série jusqu'à aujourd'hui");
+  equal(st(["2026-12-09", "2026-12-10"]), { current: 2, best: 2, today: false }, "série jusqu'à hier (pas encore cassée)");
+  equal(st(["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-10"]), { current: 1, best: 4, today: false }, "record plus ancien");
+  equal(st(["2026-12-05"]).current, 0, "série cassée");
+  equal(st(["2026-11-30", "2026-12-01"]).best, 2, "passage d'un mois à l'autre");
+});
+
 /* ---------- Lancement ---------- */
 async function run() {
   await loadApp();

@@ -1815,6 +1815,42 @@ function prsByDay(prs) {
   return map;
 }
 
+/* Série de contributions : jours d'affilée avec au moins une PR fusionnée.
+   La série en cours compte jusqu'à aujourd'hui, ou jusqu'à hier si rien n'est encore fusionné aujourd'hui. */
+function contributionStreak(byDay, now = new Date()) {
+  const keyOf = (d) => todayKey(d);
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const today = !!byDay[keyOf(day)];
+  if (!today) day.setDate(day.getDate() - 1);
+  let current = 0;
+  while (byDay[keyOf(day)]) { current += 1; day.setDate(day.getDate() - 1); }
+  // Record : la plus longue suite de jours consécutifs dans les données
+  const days = Object.keys(byDay).filter((k) => byDay[k] > 0).sort();
+  let best = 0, run = 0, prev = null;
+  days.forEach((k) => {
+    const d = new Date(`${k}T12:00:00`);
+    run = prev && Math.round((d - prev) / 864e5) === 1 ? run + 1 : 1;
+    best = Math.max(best, run);
+    prev = d;
+  });
+  return { current, best: Math.max(best, current), today };
+}
+
+function renderContribStreak(byDay) {
+  const el = $("contrib-streak");
+  const st = contributionStreak(byDay);
+  const days = (n) => T(n > 1 ? "{n} jours" : "{n} jour", { n });
+  el.classList.toggle("hot", st.current > 0);
+  $("contrib-current").textContent = days(st.current);
+  $("contrib-best").textContent = days(st.best);
+  let hint = "";
+  if (st.current > 0 && !st.today) hint = T("Fusionne une PR aujourd'hui pour garder ta série !");
+  else if (st.current > 0 && st.current >= st.best) hint = T("C'est ton record, bravo !");
+  else if (st.current === 0) hint = T("Fusionne une PR aujourd'hui pour lancer une série.");
+  $("contrib-hint").textContent = hint;
+  return st;
+}
+
 const calLevel = (n) => (n <= 0 ? 0 : n === 1 ? 1 : n <= 3 ? 2 : n <= 6 ? 3 : 4);
 
 function renderCalendar() {
@@ -1854,6 +1890,7 @@ function renderCalendar() {
     if (wk === 0 || first.getDate() <= 7) m.textContent = first.toLocaleDateString(LANG === "en" ? "en-GB" : "fr-FR", { month: "short" });
     months.appendChild(m);
   }
+  renderContribStreak(byDay);
   const summary = T("{n} jours avec au moins une PR fusionnée sur les {w} dernières semaines", { n: active, w: CAL_WEEKS });
   $("cal-summary").textContent = summary;
   grid.setAttribute("aria-label", summary);

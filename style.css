@@ -483,6 +483,23 @@ a:focus-visible, summary:focus-visible, label.button:focus-within, [tabindex]:fo
 .galaxy-links a:hover { background: var(--btn-2-hover); }
 .galaxy-tips { padding-left: 18px; display: grid; gap: 3px; }
 
+/* ----- Série de contributions ----- */
+.contrib-streak {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  padding: 10px 12px;
+  margin: 6px 0 8px;
+  border-radius: 12px;
+  background: var(--card-2);
+  border: 1px solid var(--border);
+}
+.contrib-streak > div { display: grid; }
+.contrib-streak strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.contrib-streak.hot { border-color: color-mix(in srgb, #f97316 55%, var(--border)); background: linear-gradient(135deg, color-mix(in srgb, #f97316 14%, var(--card-2)), var(--card-2) 70%); }
+.contrib-streak p { flex: 1 1 200px; font-weight: 600; }
+
 /* ----- Calendrier d'activité ----- */
 .cal-wrap { margin: 6px 0 14px; }
 .cal-wrap .chart-head { margin-bottom: 2px; }
