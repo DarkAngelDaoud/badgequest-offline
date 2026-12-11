@@ -379,7 +379,7 @@ a:focus-visible, summary:focus-visible, label.button:focus-within, [tabindex]:fo
 
 /* ----- Accessibilité ----- */
 .site-footer { max-width: 1120px; margin: 14px auto 0; }
-main:focus, #timer-box:focus { outline: none; }
+main:focus, #timer-box:focus, #sync-box:focus, #daily-box:focus { outline: none; }
 .skip-link {
   position: absolute;
   left: 12px;

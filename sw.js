@@ -1,5 +1,5 @@
 /* Service worker : met l'appli en cache pour qu'elle marche sans connexion. */
-const CACHE = "badgequest-v13";
+const CACHE = "badgequest-v14";
 const FILES = [
   "./",
   "./index.html",
@@ -10,7 +10,10 @@ const FILES = [
   "./manifest.json",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
-  "./icons/icon-maskable-512.png"
+  "./icons/icon-maskable-512.png",
+  "./icons/raccourci-sprint.png",
+  "./icons/raccourci-synchro.png",
+  "./icons/raccourci-objectif.png"
 ];
 
 self.addEventListener("install", (event) => {

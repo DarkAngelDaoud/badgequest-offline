@@ -1957,6 +1957,34 @@ function setupLang() {
   });
 }
 
+/* ---------- Raccourcis de l'icône (appui long sur l'appli installée) ----------
+   index.html?raccourci=sprint | synchro | objectif */
+const SHORTCUTS = ["sprint", "synchro", "objectif"];
+
+function readShortcut() {
+  const m = /[?&]raccourci=([a-z]+)/.exec(location.search);
+  return m && SHORTCUTS.includes(m[1]) ? m[1] : null;
+}
+
+function runShortcut(name) {
+  const go = (id) => {
+    const el = $(id);
+    el.scrollIntoView({ behavior: "auto", block: "center" });
+    if (el.tabIndex < 0 || el.hasAttribute("tabindex")) el.focus({ preventScroll: true });
+  };
+  if (name === "sprint") {
+    if (!timerRunning()) startCountdown(300, "Sprint Quickdraw 5 min");
+    go("timer-box");
+  } else if (name === "synchro") {
+    go("sync-box");
+    syncGithub(true);
+  } else if (name === "objectif") {
+    go("daily-box");
+  }
+  // On retire le paramètre de l'adresse pour qu'un rechargement ne relance pas l'action.
+  try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) { /* ignoré */ }
+}
+
 /* ---------- Démarrage ---------- */
 function renderAll() {
   applyLang();
@@ -2018,6 +2046,8 @@ function init() {
   renderAll();
   checkReminder();
   resumeTimerAfterLoad();
+  const shortcut = readShortcut();
+  if (shortcut) setTimeout(() => runShortcut(shortcut), 100);
 }
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

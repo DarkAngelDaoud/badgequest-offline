@@ -194,6 +194,19 @@ test("Étoile : le bouton ouvre le dépôt et affiche le nombre d'étoiles", () 
   assert($("star-count").textContent.includes("7"), `compteur : ${$("star-count").textContent}`);
 });
 
+test("Raccourcis : le manifeste les déclare et l'appli les reconnaît", async () => {
+  const m = await (await fetch("manifest.json", { cache: "no-store" })).json();
+  equal(m.shortcuts.map((x) => x.url), ["./index.html?raccourci=sprint", "./index.html?raccourci=synchro", "./index.html?raccourci=objectif"], "raccourcis");
+  for (const sc of m.shortcuts) {
+    const r = await fetch(sc.icons[0].src, { cache: "no-store" });
+    assert(r.ok, `icône manquante : ${sc.icons[0].src}`);
+  }
+  freshState();
+  app("runShortcut('sprint')");
+  assert(app("timerRunning()"), "le raccourci sprint devrait lancer le chrono");
+  app("resetCountdown()");
+});
+
 /* ---------- Lancement ---------- */
 async function run() {
   await loadApp();
