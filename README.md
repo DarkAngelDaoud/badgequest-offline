@@ -54,12 +54,17 @@ sw.js               service worker (cache hors ligne)
 icons/              icônes de l'application
 BADGES.md           guide pas à pas des badges + dépannage
 ANDROID.md          transformer l'appli en application Android
+CONTRIBUTING.md     comment proposer une amélioration
 ```
 
 ## 📚 Guides
 
 - [BADGES.md](BADGES.md) : premier push, Quickdraw, Pull Shark, YOLO, Pair Extraordinaire, et que faire si un badge ne s'affiche pas.
 - [ANDROID.md](ANDROID.md) : installer sur Android (PWA) ou générer un vrai fichier APK (Capacitor).
+
+## 🤝 Contribuer
+
+Les contributions sont les bienvenues, même petites (une faute, une traduction, une idée). Tout est expliqué dans [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## 📝 Licence
 
