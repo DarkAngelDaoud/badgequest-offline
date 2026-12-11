@@ -290,6 +290,38 @@ test("Profil public : badges estimés et lien partageable", async () => {
   }
 });
 
+test("Amis suivis : ajout, classement, retrait et limite de 5", async () => {
+  freshState();
+  app("state.user = 'Alice'; state.sync = { at: Date.now(), user: 'Alice', data: { mergedPrs: 20, bestStars: 3, quickdraw: true, prs: [] } }");
+  const realFetch = w.fetch;
+  w.fetch = async (url) => {
+    const who = (/users\/([^/?]+)/.exec(url) || /author%3A([^+&]+)/.exec(url) || /author:([^+& ]+)/.exec(url) || [])[1] || "";
+    if (who === "ghost") return { ok: false, status: 404, headers: { get: () => null }, json: async () => ({}) };
+    const prs = { carol: 40, dan: 2 }[who.toLowerCase()] || 0;
+    const body = url.includes("/repos") ? [{ name: "x", stargazers_count: 1 }]
+      : url.includes("/search/") ? { total_count: prs, items: [] }
+      : { login: who.charAt(0).toUpperCase() + who.slice(1), name: "" };
+    return { ok: true, status: 200, headers: { get: () => null }, json: async () => body };
+  };
+  try {
+    await app("addFriend('carol')");
+    await app("addFriend('@dan')");
+    await app("addFriend('ghost')");
+    await app("addFriend('alice')");
+    equal(app("state.friends.map((f) => f.user)"), ["Carol", "Dan"], "amis ajoutés (pas le pseudo inconnu, pas soi-même)");
+    const names = [...w.document.querySelectorAll("#friend-list .friend-text strong")].map((e) => e.textContent);
+    equal(names, ["Carol", "Alice (toi)", "Dan"], "classement par PR fusionnées");
+    app("state.friends.push(...['e1','e2','e3'].map((u) => ({ user: u, data: null, at: 0, error: '' })))");
+    await app("addFriend('f6')");
+    equal(app("state.friends.length"), 5, "5 amis au maximum");
+    app("removeFriend('Dan')");
+    assert(!app("state.friends.some((f) => f.user === 'Dan')"), "Dan retiré");
+    equal(app("normalizeState(JSON.parse(JSON.stringify(state))).friends.length"), 4, "amis gardés à la sauvegarde");
+  } finally {
+    w.fetch = realFetch;
+  }
+});
+
 /* ---------- Lancement ---------- */
 async function run() {
   await loadApp();

@@ -149,6 +149,7 @@ function defaultState() {
     reminder: { on: false, time: "19:00", lastDay: null },
     daily: null, // { day, idx, done, swapped } objectif du jour
     sync: null,  // { at, user, data, error } dernière synchro GitHub
+    friends: [], // [{ user, data, at, error }] amis suivis (5 max)
     timer: null // { endAt, pausedLeft, total, label }
   };
 }
@@ -179,6 +180,10 @@ function normalizeState(raw) {
   s.reminder = Object.assign({ on: false, time: "19:00", lastDay: null }, typeof s.reminder === "object" ? s.reminder : {});
   if (!/^\d{2}:\d{2}$/.test(String(s.reminder.time))) s.reminder.time = "19:00";
   if (!s.sync || typeof s.sync !== "object") s.sync = null;
+  s.friends = (Array.isArray(s.friends) ? s.friends : [])
+    .filter((f) => f && typeof f.user === "string" && /^[A-Za-z0-9-]{1,39}$/.test(f.user))
+    .slice(0, 5)
+    .map((f) => ({ user: f.user, data: f.data && typeof f.data === "object" ? f.data : null, at: Number(f.at) || 0, error: String(f.error || "") }));
   if (!s.daily || typeof s.daily !== "object" || !Number.isInteger(s.daily.idx)) s.daily = null;
   s.wakeLock = s.wakeLock !== false;
   s.bonusXp = Number(s.bonusXp) || 0;
@@ -1668,6 +1673,7 @@ function renderSync() {
   renderChart();
   renderCalendar();
   renderStar();
+  renderFriends();
   const chips = $("sync-chips");
   chips.innerHTML = "";
   if (!d) return;
@@ -2332,6 +2338,161 @@ function setupProfile() {
   });
 }
 
+/* ---------- Amis suivis : comparer ses badges avec jusqu'à 5 pseudos ---------- */
+const FRIENDS_MAX = 5;
+const FRIEND_FRESH_MS = 10 * 60 * 1000; // un ami lu il y a moins de 10 min n'est pas relu (limite de l'API)
+let friendsBusy = false;
+let friendsStatus = "";
+
+const validUser = (v) => /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(v);
+const sameUser = (a, b) => String(a || "").toLowerCase() === String(b || "").toLowerCase();
+
+/* Badges repérés d'après les chiffres publics (même règle que le profil public). */
+function earnedBadges(d) {
+  if (!d) return [];
+  return PROFILE_BADGES.filter((id) => (id === "quickdraw" ? d.quickdraw : estimateTier(id, id === "pull_shark" ? d.mergedPrs : d.bestStars) >= 1));
+}
+
+/* Moi + mes amis, classés par PR fusionnées (ceux sans données à la fin). */
+function friendRows() {
+  const rows = state.friends.map((f) => ({ user: f.user, data: f.data, error: f.error || "", me: false }));
+  const me = slug(state.user);
+  if (me && state.sync && state.sync.data && sameUser(state.sync.user, me)) rows.push({ user: me, data: state.sync.data, error: "", me: true });
+  return rows.sort((a, b) => (b.data ? b.data.mergedPrs : -1) - (a.data ? a.data.mergedPrs : -1));
+}
+
+function renderFriends() {
+  const list = $("friend-list");
+  list.innerHTML = "";
+  $("friends-refresh-btn").disabled = friendsBusy || !state.friends.length;
+  $("friend-add-btn").disabled = friendsBusy;
+  $("friends-status").textContent = friendsStatus || (state.friends.length
+    ? T("{n}/{max} amis suivis", { n: state.friends.length, max: FRIENDS_MAX })
+    : T("Tu ne suis encore personne."));
+  if (!state.friends.length) return;
+  friendRows().forEach((r, i) => {
+    const li = document.createElement("li");
+    li.className = "friend" + (r.me ? " me" : "");
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "friend-open";
+    const rank = document.createElement("span");
+    rank.className = "friend-rank";
+    rank.textContent = r.data ? `${i + 1}` : "–";
+    const img = document.createElement("img");
+    img.src = avatarUrl(r.user);
+    img.alt = "";
+    img.width = 36;
+    img.height = 36;
+    img.loading = "lazy";
+    const text = document.createElement("span");
+    text.className = "friend-text";
+    const name = document.createElement("strong");
+    name.textContent = r.me ? T("{user} (toi)", { user: r.user }) : r.user;
+    const detail = document.createElement("small");
+    const earned = earnedBadges(r.data);
+    detail.textContent = r.data
+      ? T("{n} PR fusionnées • ⭐ {stars} • {b} badge(s)", { n: r.data.mergedPrs, stars: r.data.bestStars, b: earned.length })
+      : r.error || T("Pas encore lu : touche « Actualiser »");
+    text.append(name, detail);
+    const logos = document.createElement("span");
+    logos.className = "friend-logos";
+    logos.setAttribute("aria-hidden", "true");
+    earned.forEach((id) => { const s = document.createElement("span"); s.innerHTML = badgeSvg(id); logos.appendChild(s); });
+    open.append(rank, img, text, logos);
+    open.setAttribute("aria-label", T("Voir le profil de {user}", { user: r.user }) + " — " + detail.textContent);
+    open.addEventListener("click", () => openProfile(r.user));
+    li.appendChild(open);
+    if (!r.me) {
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "friend-del";
+      del.textContent = "✕";
+      del.setAttribute("aria-label", T("Ne plus suivre {user}", { user: r.user }));
+      del.addEventListener("click", () => removeFriend(r.user));
+      li.appendChild(del);
+    }
+    list.appendChild(li);
+  });
+}
+
+async function addFriend(raw) {
+  const user = slug(raw || "").replace(/^@/, "");
+  if (!validUser(user)) { toast(T("Pseudo GitHub invalide."), true); return; }
+  if (sameUser(user, slug(state.user))) { toast(T("C'est ton propre pseudo : tu es déjà dans le classement."), true); return; }
+  if (state.friends.some((f) => sameUser(f.user, user))) { toast(T("Tu suis déjà {user}.", { user }), true); return; }
+  if (state.friends.length >= FRIENDS_MAX) { toast(T("{max} amis maximum : retires-en un d'abord.", { max: FRIENDS_MAX }), true); return; }
+  if (friendsBusy) return;
+  if (!navigator.onLine) { toast(T("Hors ligne : la synchro reprendra avec Internet."), true); return; }
+  friendsBusy = true;
+  friendsStatus = T("⏳ Recherche de {user} sur GitHub…", { user });
+  renderFriends();
+  try {
+    const data = await fetchPublicProfile(user, false);
+    state.friends.push({ user: data.user, data, at: data.at, error: "" });
+    addLog(T("👥 Tu suis maintenant {user}", { user: data.user }));
+    saveState();
+    renderLog();
+    $("friend-user").value = "";
+    friendsStatus = "";
+    toast(T("👥 Tu suis maintenant {user}", { user: data.user }));
+  } catch (e) {
+    friendsStatus = e instanceof SyncError ? e.message : T("Impossible de lire ce profil. Réessaie plus tard.");
+    toast(friendsStatus, true);
+  } finally {
+    friendsBusy = false;
+    renderFriends();
+  }
+}
+
+function removeFriend(user) {
+  state.friends = state.friends.filter((f) => !sameUser(f.user, user));
+  saveState();
+  friendsStatus = "";
+  renderFriends();
+  toast(T("{user} retiré de tes amis", { user }));
+  $("friend-user").focus();
+}
+
+/* Relit les amis un par un (2 appels chacun). S'arrête net si GitHub limite. */
+async function refreshFriends() {
+  if (friendsBusy || !state.friends.length) return;
+  if (!navigator.onLine) { toast(T("Hors ligne : la synchro reprendra avec Internet."), true); return; }
+  const todo = state.friends.filter((f) => !f.at || Date.now() - f.at > FRIEND_FRESH_MS);
+  if (!todo.length) { toast(T("Tes amis sont déjà à jour (moins de 10 min).")); return; }
+  friendsBusy = true;
+  let done = 0;
+  try {
+    for (const f of todo) {
+      friendsStatus = T("⏳ Lecture de {user}… ({i}/{n})", { user: f.user, i: done + 1, n: todo.length });
+      renderFriends();
+      try {
+        const data = await fetchPublicProfile(f.user, false);
+        Object.assign(f, { user: data.user, data, at: data.at, error: "" });
+        done++;
+      } catch (e) {
+        if (e.kind === "limit" || e.kind === "offline") throw e;
+        f.error = e instanceof SyncError ? e.message : T("Impossible de lire ce profil. Réessaie plus tard.");
+        f.at = Date.now();
+      }
+    }
+    friendsStatus = "";
+    toast(T("👥 Amis actualisés"));
+  } catch (e) {
+    friendsStatus = e.message;
+    toast(e.message, true);
+  } finally {
+    friendsBusy = false;
+    saveState();
+    renderFriends();
+  }
+}
+
+function setupFriends() {
+  $("friend-form").addEventListener("submit", (e) => { e.preventDefault(); addFriend($("friend-user").value); });
+  $("friends-refresh-btn").addEventListener("click", refreshFriends);
+}
+
 const SHORTCUTS = ["sprint", "synchro", "objectif"];
 
 function readShortcut() {
@@ -2414,6 +2575,7 @@ function init() {
   setupDaily();
   setupShare();
   setupProfile();
+  setupFriends();
   setupLang();
   applyLang();
   applyTheme();

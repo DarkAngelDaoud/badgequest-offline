@@ -1053,3 +1053,22 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .profile-badge small { display: block; color: var(--muted); }
 .profile-prs { padding-left: 18px; margin: 4px 0 10px; }
 .profile-prs li { margin: 4px 0; overflow-wrap: anywhere; }
+
+/* ----- Amis suivis ----- */
+.friend-form { display: flex; gap: 8px; margin: 10px 0 4px; }
+.friend-form input { flex: 1; min-width: 0; }
+.friend-list { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 8px; }
+.friend { display: flex; align-items: stretch; gap: 6px; }
+.friend-open {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: left;
+  background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; font-weight: 400;
+}
+.friend.me .friend-open { border-color: color-mix(in srgb, var(--blue) 55%, var(--border)); }
+.friend-rank { width: 1.4em; text-align: center; font-weight: 700; color: var(--muted); flex: none; }
+.friend-open img { width: 36px; height: 36px; border-radius: 50%; background: var(--border); flex: none; }
+.friend-text { flex: 1; min-width: 0; }
+.friend-text strong { display: block; overflow-wrap: anywhere; }
+.friend-text small { display: block; color: var(--muted); }
+.friend-logos { display: flex; gap: 2px; flex: none; }
+.friend-logos svg { width: 22px; height: 22px; display: block; }
+.friend-del { flex: none; width: 40px; background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: 12px; padding: 0; }

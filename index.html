@@ -197,6 +197,22 @@
     </section>
 
     <!-- ===== Générateur de commandes Git ===== -->
+    <!-- ===== Amis suivis ===== -->
+    <section class="card" id="friends-box" aria-labelledby="friends-title">
+      <div class="sync-head">
+        <h2 id="friends-title">👥 Amis suivis</h2>
+        <button id="friends-refresh-btn" type="button" class="small-btn">🔄 Actualiser</button>
+      </div>
+      <p class="small muted">Suis jusqu'à 5 pseudos GitHub pour comparer vos badges, classés par PR fusionnées. Touche un ami pour voir son profil.</p>
+      <form id="friend-form" class="friend-form">
+        <label class="sr-only" for="friend-user">Pseudo GitHub d'un ami</label>
+        <input id="friend-user" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" placeholder="Pseudo GitHub d'un ami" />
+        <button id="friend-add-btn" type="submit" class="small-btn">➕ Suivre</button>
+      </form>
+      <p class="small muted" id="friends-status" role="status" aria-live="polite"></p>
+      <ul class="friend-list" id="friend-list"></ul>
+    </section>
+
     <section class="card" id="git-box" aria-labelledby="git-title">
       <h2 id="git-title">🧰 Générateur de commandes Git</h2>
       <div class="form-grid">

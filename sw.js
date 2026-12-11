@@ -1,5 +1,5 @@
 /* Service worker : met l'appli en cache pour qu'elle marche sans connexion. */
-const CACHE = "badgequest-v19";
+const CACHE = "badgequest-v20";
 const FILES = [
   "./",
   "./index.html",
