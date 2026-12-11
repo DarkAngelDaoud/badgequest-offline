@@ -5,6 +5,12 @@
 "use strict";
 
 const I18N_EN = {
+  "{n} étoiles pour l'instant": "{n} stars so far",
+  "{n} étoile pour l'instant": "{n} star so far",
+  "⭐ BadgeQuest t'aide ?": "⭐ Is BadgeQuest helping you?",
+  "Une étoile sur GitHub fait connaître le projet à d'autres débutants. Il suffit d'ouvrir la page et de cliquer sur « Star » (compte GitHub nécessaire).": "A star on GitHub helps other beginners find the project. Just open the page and click “Star” (GitHub account needed).",
+  "⭐ Mettre une étoile": "⭐ Give it a star",
+  "💡 Proposer une idée": "💡 Suggest an idea",
   " (en pause)": " (paused)",
   " (pour {user})": " (for {user})",
   " Réessaie après {time}.": " Try again after {time}.",

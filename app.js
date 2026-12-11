@@ -1333,6 +1333,7 @@ function setupTheme() {
 /* ---------- Synchronisation avec GitHub (API publique, sans connexion) ----------
    Lit seulement des données publiques. C'est une estimation : GitHub attribue les vrais badges. */
 const API = "https://api.github.com";
+const PROJECT_REPO = "DarkAngelDaoud/badgequest-offline";
 const SYNC_COOLDOWN_MS = 60 * 1000;          // pas plus d'une synchro manuelle par minute
 const AUTO_SYNC_AFTER_MS = 15 * 60 * 1000;   // synchro auto à l'ouverture si la dernière a plus de 15 min
 let syncing = false;
@@ -1372,7 +1373,16 @@ async function fetchGithubStats(user) {
   // 3. Issue ou PR fermée moins de 5 min après son ouverture (Quickdraw)
   const closed = await ghGet(`/search/issues?q=${q(`author:${user} is:closed`)}&per_page=100&sort=created&order=desc`);
   const quick = (closed.items || []).find((it) => it.closed_at && (Date.parse(it.closed_at) - Date.parse(it.created_at)) < 5 * 60 * 1000);
-  // 4. Commits avec une ligne Co-authored-by (Pair Extraordinaire, estimation)
+  // 4. Étoiles du projet BadgeQuest (pour le bouton « Mettre une étoile »)
+  let projectStars = null;
+  try {
+    const p = await ghGet(`/repos/${PROJECT_REPO}`);
+    projectStars = Number(p.stargazers_count);
+    if (!Number.isFinite(projectStars)) projectStars = null;
+  } catch (e) {
+    if (e.kind === "limit" || e.kind === "offline") throw e;
+  }
+  // 5. Commits avec une ligne Co-authored-by (Pair Extraordinaire, estimation)
   let coCommits = null;
   try {
     const co = await ghGet(`/search/commits?q=${q(`author:${user} co-authored-by`)}&per_page=1`);
@@ -1387,6 +1397,7 @@ async function fetchGithubStats(user) {
     bestRepo: best.name,
     quickdraw: !!quick,
     quickUrl: quick ? String(quick.html_url || "") : "",
+    projectStars,
     coCommits
   };
 }
@@ -1544,6 +1555,7 @@ function renderSync() {
 
   renderHistory();
   renderChart();
+  renderStar();
   const chips = $("sync-chips");
   chips.innerHTML = "";
   if (!d) return;
@@ -1667,6 +1679,13 @@ function renderChart() {
   // Tableau équivalent (lecteurs d'écran)
   table.innerHTML = `<caption>${T("PR fusionnées par semaine")}</caption><tr><th scope="col">${T("Semaine du")}</th><th scope="col">${T("PR fusionnées")}</th></tr>` +
     weeks.map((w) => `<tr><td>${shortDay(w.start)}</td><td>${w.count}</td></tr>`).join("");
+}
+
+/* Nombre d'étoiles du projet, d'après la dernière synchro. */
+function renderStar() {
+  const d = state.sync && state.sync.data;
+  const n = d && Number.isFinite(d.projectStars) ? d.projectStars : null;
+  $("star-count").textContent = n == null ? "" : T(n > 1 ? "{n} étoiles pour l'instant" : "{n} étoile pour l'instant", { n });
 }
 
 function setupHistory() {
