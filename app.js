@@ -149,6 +149,8 @@ function defaultState() {
     reminder: { on: false, time: "19:00", lastDay: null },
     daily: null, // { day, idx, done, swapped } objectif du jour
     sync: null,  // { at, user, data, error } dernière synchro GitHub
+    badgeAlert: true, // alerte (notification, son, vibration) quand la synchro trouve un nouveau badge
+    lastAlert: null,  // { at, items: [{ id, tier }] } dernier nouveau badge trouvé par la synchro
     friends: [], // [{ user, data, at, error }] amis suivis (5 max)
     timer: null // { endAt, pausedLeft, total, label }
   };
@@ -186,6 +188,10 @@ function normalizeState(raw) {
     .map((f) => ({ user: f.user, data: f.data && typeof f.data === "object" ? f.data : null, at: Number(f.at) || 0, error: String(f.error || "") }));
   if (!s.daily || typeof s.daily !== "object" || !Number.isInteger(s.daily.idx)) s.daily = null;
   s.wakeLock = s.wakeLock !== false;
+  s.badgeAlert = s.badgeAlert !== false;
+  s.lastAlert = s.lastAlert && typeof s.lastAlert === "object" && Array.isArray(s.lastAlert.items)
+    ? { at: Number(s.lastAlert.at) || 0, items: s.lastAlert.items.filter((it) => it && questById(it.id)).slice(0, 7).map((it) => ({ id: it.id, tier: Math.max(0, Math.floor(Number(it.tier) || 0)) })), seen: !!s.lastAlert.seen }
+    : null;
   s.bonusXp = Number(s.bonusXp) || 0;
   s.sprints = Number(s.sprints) || 0;
   s.version = SAVE_VERSION;
@@ -802,12 +808,13 @@ function afterProgressChange(beforeLevel) {
   renderLog();
 }
 
-function completeQuest(q) {
+function completeQuest(q, quiet = false) {
   if (isDone(q)) return;
   state.completed.push(q.id);
   state.steps[q.id] = q.steps.map(() => true);
   bumpStreak();
   addLog(T("✅ Badge « {title} » obtenu (+{xp} XP)", { title: q.title, xp: q.xp }));
+  if (quiet) return; // la synchro GitHub regroupe ses nouveautés dans une seule alerte
   beep(2, 1046);
   vibrate([60, 40, 60]);
   toast(T("+{xp} XP • {title} débloqué !", { title: q.title, xp: q.xp }));
@@ -1585,8 +1592,54 @@ function renderHistory() {
   info.textContent = T(total > 1 ? "{n} PR fusionnées au total" : "{n} PR fusionnée au total", { n: total }) + (s.user ? T(" pour {user}", { user: s.user }) : "");
 }
 
+/* Où en est chaque badge : 0 = pas obtenu, 1 = obtenu (ou palier de base), 2+ = Bronze, Argent, Or. */
+function badgeLevels() {
+  const levels = {};
+  QUESTS.forEach((q) => { levels[q.id] = q.tiers ? Math.max(tierIndex(q), isDone(q) ? 1 : 0) : isDone(q) ? 1 : 0; });
+  return levels;
+}
+
+/* Badges et paliers gagnés entre deux relevés. */
+function newBadges(before, after) {
+  return QUESTS.filter((q) => (after[q.id] || 0) > (before[q.id] || 0)).map((q) => ({ id: q.id, tier: after[q.id] }));
+}
+
+/* « Pull Shark Argent », ou juste « Quickdraw » pour un badge sans paliers. */
+function badgeLabel(it) {
+  const q = questById(it.id);
+  return q.tiers && it.tier >= 2 ? `${q.title} ${tierName(it.tier - 1)}` : q.title;
+}
+
+/* Une seule alerte pour tout ce que la synchro vient de trouver : notification, son, vibration, bandeau. */
+function alertNewBadges(items) {
+  if (!items.length) return;
+  const names = items.map(badgeLabel).join(", ");
+  state.lastAlert = { at: Date.now(), items, seen: false };
+  saveState();
+  renderBadgeAlert();
+  const title = items.length > 1 ? T("🏅 {n} nouveaux badges !", { n: items.length }) : T("🏅 Nouveau badge : {name} !", { name: names });
+  toast(title);
+  announce(title);
+  if (!state.badgeAlert) return;
+  playNotes([1046, 1318, 1568, 2093].map((f, i) => ({ f, at: i * 0.11, d: i === 3 ? 0.4 : 0.12, v: 0.18 })), "triangle");
+  vibrate([80, 50, 80, 50, 200]);
+  notify(title, T("Trouvé par la synchro GitHub : {names}. Va voir ton profil !", { names }));
+}
+
+function renderBadgeAlert() {
+  const box = $("badge-alert");
+  const a = state.lastAlert;
+  const show = !!(a && !a.seen && a.items.length);
+  box.classList.toggle("hidden", !show);
+  if (!show) return;
+  const d = new Date(a.at);
+  $("badge-alert-text").textContent = T("Nouveau grâce à la synchro du {date} : {names}", { date: `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`, names: a.items.map(badgeLabel).join(", ") });
+}
+
 function applySync(data) {
   const before = renderStatus();
+  const levelsBefore = badgeLevels();
+  const firstSync = !(state.sync && state.sync.at);
   const toCelebrate = [];
   const setTo = (id, value) => {
     const q = questById(id);
@@ -1594,17 +1647,16 @@ function applySync(data) {
     const wasDone = isDone(q);
     state.counts[id] = Math.max(0, value);
     const tier = q.tiers.filter((v) => state.counts[id] >= v).length;
-    if (tier >= 1 && !wasDone) { completeQuest(q); toCelebrate.push(id); }
+    if (tier >= 1 && !wasDone) { completeQuest(q, true); toCelebrate.push(id); }
     else if (tier > prevTier && prevTier >= 1) {
       addLog(T("🏅 {title} : palier {tier} atteint (+{xp} XP)", { title: q.title, tier: tierName(tier - 1), xp: TIER_XP }));
-      notify(`🏅 ${q.title} ${tierName(tier - 1)}`, T("Palier {tier} atteint d'après GitHub.", { tier: tierName(tier - 1) }));
       toCelebrate.push(id);
     }
   };
   setTo("pull_shark", data.mergedPrs);
   setTo("starstruck", data.bestStars);
   if (data.coCommits > 0 && getCount(questById("pair_extraordinaire")) < 1) setTo("pair_extraordinaire", 1);
-  if (data.quickdraw && !isDone(questById("quickdraw"))) { completeQuest(questById("quickdraw")); toCelebrate.push("quickdraw"); }
+  if (data.quickdraw && !isDone(questById("quickdraw"))) { completeQuest(questById("quickdraw"), true); toCelebrate.push("quickdraw"); }
   if (data.mergedPrs >= 1 && !isDone(questById("yolo"))) {
     // Indice seulement : YOLO demande une PR fusionnée sans revue, ce que l'API publique ne dit pas.
     addLog(T("💡 Tu as des PR fusionnées : si l'une l'a été sans revue, coche YOLO."));
@@ -1612,6 +1664,9 @@ function applySync(data) {
   state.sync = { at: Date.now(), user: state.user, data, error: null };
   addLog(T("🔄 Synchro GitHub : {n} PR fusionnées, ⭐ {stars} max", { n: data.mergedPrs, stars: data.bestStars }));
   afterProgressChange(before);
+  const found = newBadges(levelsBefore, badgeLevels());
+  // Première synchro : on rattrape tout l'historique d'un coup, ce n'est pas une « nouveauté ».
+  if (found.length && !firstSync) alertNewBadges(found);
   toCelebrate.forEach((id) => celebrate(id));
 }
 
@@ -1921,6 +1976,22 @@ function setupSync() {
     renderSync();
   });
   $("sync-btn").addEventListener("click", () => syncGithub(true));
+  const alertToggle = $("badge-alert-toggle");
+  alertToggle.checked = state.badgeAlert;
+  alertToggle.addEventListener("change", async () => {
+    state.badgeAlert = alertToggle.checked;
+    saveState();
+    if (state.badgeAlert && "Notification" in window && Notification.permission === "default") {
+      try { await Notification.requestPermission(); } catch (e) { /* ignoré */ }
+      refreshNotifBtn();
+    }
+    toast(state.badgeAlert ? T("🔔 Alerte nouveau badge activée") : T("🔕 Alerte nouveau badge coupée"));
+  });
+  $("badge-alert-close").addEventListener("click", () => {
+    if (state.lastAlert) state.lastAlert.seen = true;
+    saveState();
+    renderBadgeAlert();
+  });
   window.addEventListener("online", () => syncGithub(false));
   const last = state.sync && state.sync.at;
   if (!TEST_MODE && (!last || Date.now() - last > AUTO_SYNC_AFTER_MS)) setTimeout(() => syncGithub(false), 800);
@@ -2537,7 +2608,9 @@ function renderAll() {
   renderLog();
   renderCommand();
   $("sync-user").value = state.user || "";
+  $("badge-alert-toggle").checked = state.badgeAlert;
   renderSync();
+  renderBadgeAlert();
 }
 
 function init() {

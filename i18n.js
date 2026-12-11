@@ -5,6 +5,14 @@
 "use strict";
 
 const I18N_EN = {
+  "🏅 {n} nouveaux badges !": "🏅 {n} new badges!",
+  "🏅 Nouveau badge : {name} !": "🏅 New badge: {name}!",
+  "Trouvé par la synchro GitHub : {names}. Va voir ton profil !": "Found by the GitHub sync: {names}. Go check your profile!",
+  "Nouveau grâce à la synchro du {date} : {names}": "New from the {date} sync: {names}",
+  "🔔 Alerte nouveau badge activée": "🔔 New badge alert on",
+  "🔕 Alerte nouveau badge coupée": "🔕 New badge alert off",
+  "🔔 M'alerter quand la synchro trouve un nouveau badge": "🔔 Alert me when the sync finds a new badge",
+  "Fermer l'alerte nouveau badge": "Close the new badge alert",
   "{n}/{max} amis suivis": "{n}/{max} friends followed",
   "Tu ne suis encore personne.": "You're not following anyone yet.",
   "{user} (toi)": "{user} (you)",

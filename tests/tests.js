@@ -322,6 +322,24 @@ test("Amis suivis : ajout, classement, retrait et limite de 5", async () => {
   }
 });
 
+test("Alerte nouveau badge : la synchro signale les paliers franchis", () => {
+  freshState();
+  const data = (n) => `({ mergedPrs: ${n}, bestStars: 0, bestRepo: "", prs: [], quickdraw: false, coCommits: 0 })`;
+  app(`applySync(${data(20)})`);
+  equal(app("state.lastAlert"), null, "pas d'alerte à la première synchro (rattrapage)");
+  assert($("badge-alert").classList.contains("hidden"), "bandeau caché");
+  app(`applySync(${data(130)})`);
+  equal(app("state.lastAlert.items"), [{ id: "pull_shark", tier: 3 }], "Pull Shark Argent trouvé");
+  assert(!$("badge-alert").classList.contains("hidden"), "bandeau affiché");
+  assert($("badge-alert-text").textContent.includes("Pull Shark Argent"), $("badge-alert-text").textContent);
+  app(`applySync(${data(131)})`);
+  equal(app("state.lastAlert.items[0].tier"), 3, "pas de nouvelle alerte sans nouveau palier");
+  $("badge-alert-close").click();
+  assert($("badge-alert").classList.contains("hidden"), "bandeau fermé");
+  equal(app("newBadges({ quickdraw: 0, yolo: 1 }, { quickdraw: 1, yolo: 1 })"), [{ id: "quickdraw", tier: 1 }], "comparaison");
+  equal(app("normalizeState({ completed: [], badgeAlert: false }).badgeAlert"), false, "réglage gardé");
+});
+
 /* ---------- Lancement ---------- */
 async function run() {
   await loadApp();
