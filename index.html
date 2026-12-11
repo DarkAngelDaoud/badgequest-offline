@@ -55,6 +55,22 @@
         </div>
       </div>
 
+      <section class="sync-box" id="sync-box" aria-labelledby="sync-title">
+        <div class="sync-head">
+          <div>
+            <h2 id="sync-title">🔗 Lié à GitHub</h2>
+            <p class="small muted" id="sync-status">Jamais synchronisé</p>
+          </div>
+          <button id="sync-btn" type="button" class="small-btn">🔄 Synchroniser</button>
+        </div>
+        <label class="sync-user">Pseudo GitHub
+          <input id="sync-user" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex. DarkAngelDaoud" />
+        </label>
+        <div class="sync-chips" id="sync-chips"></div>
+        <p class="small error-text hidden" id="sync-error" role="status"></p>
+        <p class="small muted">Lecture de tes données publiques, sans mot de passe. C'est une estimation : c'est GitHub qui attribue les badges, parfois avec un délai. YOLO et Galaxy Brain restent à cocher toi-même.</p>
+      </section>
+
       <div class="stats">
         <div class="stat"><span id="stat-quests">0/7</span><small>badges</small></div>
         <div class="stat"><span id="stat-pct">0 %</span><small>complétion</small></div>

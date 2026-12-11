@@ -718,3 +718,26 @@ footer { padding: 8px 0 0; }
   .next-goal { flex-wrap: wrap; }
   .next-goal .small-btn { width: 100%; }
 }
+
+/* ----- Synchro GitHub ----- */
+.sync-box {
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 12px;
+  background: linear-gradient(135deg, color-mix(in srgb, #22c55e 10%, var(--card-2)), var(--card-2) 65%);
+}
+.sync-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.sync-head h2 { margin: 0; }
+.sync-user { margin-top: 8px; max-width: 360px; }
+.sync-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 6px; }
+.sync-chip {
+  font-size: 0.8rem;
+  border-radius: 999px;
+  padding: 3px 10px;
+  border: 1px solid color-mix(in srgb, var(--c2) 50%, var(--border));
+  background: color-mix(in srgb, var(--c1) 14%, transparent);
+}
+.sync-chip strong { color: var(--text); }
+.error-text { color: var(--danger); font-weight: 600; margin-bottom: 4px; }
+button:disabled { opacity: 0.6; cursor: progress; }
