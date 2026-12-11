@@ -1421,6 +1421,7 @@ function renderSync() {
   err.classList.toggle("hidden", !s.error);
 
   renderHistory();
+  renderChart();
   const chips = $("sync-chips");
   chips.innerHTML = "";
   if (!d) return;
@@ -1439,6 +1440,111 @@ function renderSync() {
   add("starstruck", d.bestRepo ? `étoiles max (${d.bestRepo})` : "étoiles max", String(d.bestStars));
   add("quickdraw", "Quickdraw repéré", d.quickdraw ? "✓" : "✗");
   if (d.coCommits != null) add("pair_extraordinaire", "commits co-écrits", String(d.coCommits));
+}
+
+/* ---------- Graphique : PR fusionnées par semaine ---------- */
+const CHART_WEEKS = 8;
+
+function weekStart(d) {
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); // lundi
+  return x;
+}
+
+/* Compte les PR par semaine (lundi → dimanche) sur les 8 dernières semaines. */
+function weeklyCounts(prs, now = new Date()) {
+  const first = weekStart(now);
+  first.setDate(first.getDate() - 7 * (CHART_WEEKS - 1));
+  const weeks = [];
+  for (let i = 0; i < CHART_WEEKS; i++) {
+    const start = new Date(first);
+    start.setDate(first.getDate() + 7 * i);
+    weeks.push({ start, count: 0 });
+  }
+  (prs || []).forEach((p) => {
+    const t = new Date(p.at);
+    if (isNaN(t)) return;
+    const i = Math.floor((weekStart(t) - first) / (7 * 864e5) + 0.01);
+    if (i >= 0 && i < CHART_WEEKS) weeks[i].count += 1;
+  });
+  return weeks;
+}
+
+const shortDay = (d) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+
+function renderChart() {
+  const box = $("pr-chart");
+  const summary = $("chart-summary");
+  const table = $("chart-table");
+  const s = state.sync || {};
+  const prs = s.data && Array.isArray(s.data.prs) ? s.data.prs : null;
+  $("chart-wrap").classList.toggle("hidden", !prs || !prs.length);
+  if (!prs || !prs.length) { box.innerHTML = ""; return; }
+
+  const weeks = weeklyCounts(prs);
+  const max = Math.max(1, ...weeks.map((w) => w.count));
+  const total = weeks.reduce((a, w) => a + w.count, 0);
+  const thisWeek = weeks[weeks.length - 1].count;
+  summary.textContent = `${thisWeek} cette semaine • ${total} sur ${CHART_WEEKS} semaines`;
+
+  // Graduation « ronde » de l'axe vertical
+  const step = max <= 4 ? 1 : max <= 10 ? 2 : max <= 25 ? 5 : 10;
+  const top = Math.ceil(max / step) * step;
+  const W = 320, H = 150, L = 26, R = 6, T = 14, B = 22;
+  const plotW = W - L - R, plotH = H - T - B;
+  const slot = plotW / CHART_WEEKS;
+  const bw = Math.min(26, slot - 8);
+  const y = (v) => T + plotH - (v / top) * plotH;
+  const maxIdx = weeks.reduce((bi, w, i) => (w.count > weeks[bi].count ? i : bi), 0);
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" class="chart-svg" role="img" aria-labelledby="chart-title chart-summary">`;
+  for (let v = 0; v <= top; v += step) {
+    svg += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/>`;
+    svg += `<text class="axis" x="${L - 6}" y="${y(v) + 3.5}" text-anchor="end">${v}</text>`;
+  }
+  weeks.forEach((w, i) => {
+    const cx = L + slot * i + slot / 2;
+    const x = cx - bw / 2;
+    const h = (w.count / top) * plotH;
+    const base = T + plotH;
+    if (w.count > 0) {
+      const r = Math.min(4, h, bw / 2);
+      svg += `<path class="bar${i === weeks.length - 1 ? " current" : ""}" d="M${x},${base} V${base - h + r} Q${x},${base - h} ${x + r},${base - h} H${x + bw - r} Q${x + bw},${base - h} ${x + bw},${base - h + r} V${base} Z"/>`;
+    }
+    // Étiquettes choisies : la meilleure semaine et la semaine en cours
+    if (w.count > 0 && (i === maxIdx || i === weeks.length - 1)) {
+      svg += `<text class="value" x="${cx}" y="${base - h - 4}" text-anchor="middle">${w.count}</text>`;
+    }
+    if (i % 2 === CHART_WEEKS % 2 || CHART_WEEKS <= 6) svg += `<text class="axis" x="${cx}" y="${H - 6}" text-anchor="middle">${shortDay(w.start)}</text>`;
+    const end = new Date(w.start); end.setDate(end.getDate() + 6);
+    const tip = `Semaine du ${shortDay(w.start)} au ${shortDay(end)} : ${w.count} PR fusionnée${w.count > 1 ? "s" : ""}`;
+    svg += `<rect class="hit" x="${L + slot * i}" y="${T}" width="${slot}" height="${plotH + 4}" data-tip="${tip}" data-x="${cx}" data-y="${base - h}"/>`;
+  });
+  svg += `<line class="baseline" x1="${L}" x2="${W - R}" y1="${T + plotH}" y2="${T + plotH}"/></svg>`;
+  box.innerHTML = svg + '<div class="chart-tip hidden" id="chart-tip" role="tooltip"></div>';
+
+  // Infobulle au survol ou au toucher
+  const tipEl = $("chart-tip");
+  const svgEl = box.querySelector("svg");
+  box.querySelectorAll(".hit").forEach((hit) => {
+    const show = () => {
+      const r = svgEl.getBoundingClientRect();
+      const k = r.width / W;
+      tipEl.textContent = hit.dataset.tip;
+      tipEl.classList.remove("hidden");
+      const left = Math.max(4, Math.min(r.width - tipEl.offsetWidth - 4, Number(hit.dataset.x) * k - tipEl.offsetWidth / 2));
+      tipEl.style.left = `${left}px`;
+      tipEl.style.top = `${Math.max(0, Number(hit.dataset.y) * k - tipEl.offsetHeight - 8)}px`;
+      box.querySelectorAll(".hit").forEach((h) => h.classList.toggle("on", h === hit));
+    };
+    hit.addEventListener("pointerenter", show);
+    hit.addEventListener("pointerdown", show);
+  });
+  box.addEventListener("pointerleave", () => { tipEl.classList.add("hidden"); box.querySelectorAll(".hit").forEach((h) => h.classList.remove("on")); });
+
+  // Tableau équivalent (lecteurs d'écran)
+  table.innerHTML = "<caption>PR fusionnées par semaine</caption><tr><th scope=\"col\">Semaine du</th><th scope=\"col\">PR fusionnées</th></tr>" +
+    weeks.map((w) => `<tr><td>${shortDay(w.start)}</td><td>${w.count}</td></tr>`).join("");
 }
 
 function setupHistory() {

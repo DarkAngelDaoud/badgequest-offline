@@ -676,6 +676,42 @@ pre {
 #log-list li time { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 6px; }
 #log-list li.empty { border: none; background: none; color: var(--muted); }
 
+/* ----- Graphique des PR par semaine ----- */
+:root { --bar: #3b82f6; }
+:root[data-theme="light"] { --bar: #2563eb; }
+@media (prefers-color-scheme: light) { :root[data-theme="auto"] { --bar: #2563eb; } }
+.chart-wrap { margin: 4px 0 12px; }
+.chart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.chart-head h3 { font-size: 0.95rem; }
+.chart { position: relative; margin-top: 6px; }
+.chart-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart-svg .grid { stroke: var(--border); stroke-width: 1; }
+.chart-svg .baseline { stroke: var(--muted); stroke-width: 1; }
+.chart-svg .axis { fill: var(--muted); font-size: 9px; font-variant-numeric: tabular-nums; }
+.chart-svg .value { fill: var(--text); font-size: 10px; font-weight: 700; }
+.chart-svg .bar { fill: var(--bar); }
+.chart-svg .hit { fill: transparent; cursor: pointer; }
+.chart-svg .hit.on { fill: color-mix(in srgb, var(--text) 7%, transparent); }
+.chart-tip {
+  position: absolute;
+  pointer-events: none;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-size: 0.78rem;
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+}
+.sr-only {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0;
+}
+
 /* ----- Historique des PR ----- */
 #pr-list { list-style: none; display: grid; gap: 6px; margin-top: 4px; }
 #pr-list li {
