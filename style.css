@@ -771,6 +771,23 @@ footer { padding: 8px 0 0; }
   .next-goal .small-btn { width: 100%; }
 }
 
+/* ----- Partage ----- */
+.share-dialog {
+  margin: auto;
+  width: min(480px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow);
+}
+.share-dialog::backdrop { background: #000a; }
+.share-dialog h2 { margin-bottom: 4px; }
+.share-dialog img { display: block; width: 100%; height: auto; border-radius: 12px; margin: 12px 0; border: 1px solid var(--border); }
+
 /* ----- Objectif du jour ----- */
 .daily-box {
   margin-top: 12px;
