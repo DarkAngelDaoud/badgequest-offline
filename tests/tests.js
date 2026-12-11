@@ -231,6 +231,22 @@ test("Guide Galaxy Brain : liens vers des Discussions sans réponse", () => {
   assert(links.slice(1).every((a) => decodeURIComponent(a.href).includes("is:unanswered") && a.href.includes("type=discussions")), "recherche des questions sans réponse");
 });
 
+test("Calendrier : une case par jour, colorée selon les PR", () => {
+  freshState();
+  const today = app("todayKey()");
+  app(`state.sync = { at: Date.now(), user: "x", data: { mergedPrs: 3, bestStars: 0, prs: [
+    { n: 1, title: "a", url: "https://github.com/u/r/pull/1", repo: "u/r", at: new Date().toISOString() },
+    { n: 2, title: "b", url: "https://github.com/u/r/pull/2", repo: "u/r", at: new Date().toISOString() },
+    { n: 3, title: "c", url: "https://github.com/u/r/pull/3", repo: "u/r", at: new Date(Date.now() - 3 * 864e5).toISOString() }
+  ] } }; renderSync();`);
+  equal(app(`prsByDay(state.sync.data.prs)["${today}"]`), 2, "PR du jour");
+  equal(w.document.querySelectorAll("#cal-grid .cal-col").length, 18, "18 semaines");
+  equal(w.document.querySelectorAll("#cal-grid .cal-cell.l2").length, 1, "jour à 2 PR");
+  equal(w.document.querySelectorAll("#cal-grid .cal-cell.l1").length, 1, "jour à 1 PR");
+  assert($("cal-summary").textContent.startsWith("2 jours"), $("cal-summary").textContent);
+  equal([0, 1, 2, 3, 6, 7].map((n) => app(`calLevel(${n})`)), [0, 1, 2, 2, 3, 4], "niveaux de couleur");
+});
+
 /* ---------- Lancement ---------- */
 async function run() {
   await loadApp();

@@ -172,6 +172,20 @@
         <div id="pr-chart" class="chart"></div>
         <table id="chart-table" class="sr-only"></table>
       </div>
+      <div id="cal-wrap" class="cal-wrap hidden">
+        <div class="chart-head">
+          <h3 id="cal-title">📅 Calendrier d'activité</h3>
+        </div>
+        <p class="small muted" id="cal-summary"></p>
+        <div class="cal-scroll">
+          <div class="cal-months" id="cal-months" aria-hidden="true"></div>
+          <div class="cal-body">
+            <div class="cal-days small muted" aria-hidden="true"><span>L</span><span></span><span>M</span><span></span><span>V</span><span></span><span></span></div>
+            <div class="cal-grid" id="cal-grid" role="img"></div>
+          </div>
+        </div>
+        <div class="cal-legend small muted" aria-hidden="true">Moins <span class="cal-cell l0"></span><span class="cal-cell l1"></span><span class="cal-cell l2"></span><span class="cal-cell l3"></span><span class="cal-cell l4"></span> Plus</div>
+      </div>
       <ul id="pr-list"></ul>
       <button id="pr-more-btn" type="button" class="link hidden" aria-controls="pr-list">Afficher plus</button>
     </section>
