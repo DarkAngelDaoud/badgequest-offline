@@ -6,8 +6,8 @@ Merci de vouloir aider ! Ce projet est volontairement simple (HTML, CSS et JavaS
 
 ## 💡 Par où commencer ?
 
-- **Signaler un bug** : ouvre une [issue « Bug »](../../issues/new?template=bug.md) en expliquant ce que tu as fait, ce que tu attendais et ce qui s'est passé (téléphone ou PC, navigateur).
-- **Proposer une idée** : ouvre une [issue « Idée »](../../issues/new?template=idee.md).
+- **Signaler un bug** : remplis le formulaire [« Signaler un bug »](../../issues/new?template=bug.yml) en expliquant ce que tu as fait, ce que tu attendais et ce qui s'est passé (téléphone ou PC, navigateur).
+- **Proposer une idée** : remplis le formulaire [« Proposer une idée »](../../issues/new?template=idee.yml).
 - **Corriger une faute, améliorer un texte ou une traduction** : c'est parfait pour une première pull request.
 - **Coder une amélioration** : regarde les issues ouvertes, dis dans un commentaire que tu t'en occupes, puis lance-toi.
 

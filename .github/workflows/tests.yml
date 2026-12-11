@@ -1,18 +1,27 @@
-# Lance les tests automatiques (tests.html) à chaque pull request et à chaque envoi sur main.
+# Lance les tests automatiques (tests.html) à chaque pull request et à chaque envoi sur main,
+# dans 3 navigateurs (Chrome, Firefox, Safari) et 2 tailles d'écran (PC, téléphone).
 name: Tests
 
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch: # bouton « Run workflow » dans l'onglet Actions
 
 permissions:
   contents: read
 
 jobs:
   tests:
+    name: ${{ matrix.browser }} • ${{ matrix.screen }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # Chrome/Edge/Android (chromium), Firefox, Safari/iPhone (webkit), sur PC et en format téléphone
+        browser: [chromium, firefox, webkit]
+        screen: [pc, mobile]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,6 +30,9 @@ jobs:
       - name: Installer le navigateur de test
         run: |
           npm install --no-save --no-package-lock playwright@1
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps ${{ matrix.browser }}
       - name: Lancer les tests
         run: node tests/run.mjs
+        env:
+          BROWSER: ${{ matrix.browser }}
+          ECRAN: ${{ matrix.screen }}

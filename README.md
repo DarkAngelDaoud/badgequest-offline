@@ -3,6 +3,7 @@
 **▶️ Ouvrir l'appli en ligne : https://darkangeldaoud.github.io/badgequest-offline/**
 
 [![Démo en ligne](https://img.shields.io/badge/d%C3%A9mo-en%20ligne-7c3aed?logo=github)](https://darkangeldaoud.github.io/badgequest-offline/)
+[![Tests](https://github.com/DarkAngelDaoud/badgequest-offline/actions/workflows/tests.yml/badge.svg)](https://github.com/DarkAngelDaoud/badgequest-offline/actions/workflows/tests.yml)
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-22c55e)](LICENSE)
 
 Petite application web **100 % hors ligne** (HTML, CSS et JavaScript pur, sans dépendance) pour planifier, chronométrer et suivre ses contributions GitHub, avec un esprit « jeu » : quêtes, XP, niveaux et série de jours.
@@ -54,8 +55,8 @@ Le site est publié automatiquement par GitHub Pages à chaque fusion sur `main`
 ## 🧪 Tests automatiques
 
 - **Dans le navigateur** : ouvre `tests.html` (en ligne : https://darkangeldaoud.github.io/badgequest-offline/tests.html). La page ouvre l'appli en mode test, sans toucher à ta vraie progression, et affiche ✅ ou ❌ pour chaque vérification (badges, XP, paliers, chrono, objectif du jour, historique, graphique, traduction, partage, cache hors ligne, accessibilité).
-- **Sur GitHub** : les mêmes tests tournent tout seuls à chaque pull request (onglet *Actions*, coche verte ✅ sur la PR).
-- **En ligne de commande** : `npm i --no-save playwright && npx playwright install chromium && node tests/run.mjs`
+- **Sur GitHub** : les mêmes tests tournent tout seuls à chaque pull request, dans **Chrome, Firefox et Safari**, sur **PC et en format téléphone** (6 combinaisons, onglet *Actions*, coche verte ✅ sur la PR). Le badge « Tests » en haut de ce README montre si la dernière version est verte.
+- **En ligne de commande** : `npm i --no-save playwright && npx playwright install chromium && node tests/run.mjs` (ajoute `BROWSER=firefox` ou `ECRAN=mobile` pour changer de navigateur ou d'écran)
 
 ## 📁 Structure
 
