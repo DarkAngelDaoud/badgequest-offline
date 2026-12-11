@@ -95,7 +95,7 @@
     <!-- ===== Chrono ===== -->
     <section class="card" id="timer-box">
       <h2>⏱️ Chrono de quête</h2>
-      <p class="small muted">Lance le sprint 5 min <strong>au moment où tu ouvres</strong> l'issue ou la PR sur GitHub, puis ferme-la avant la fin.</p>
+      <p class="small muted">Lance le sprint 5 min <strong>au moment où tu ouvres</strong> l'issue ou la PR sur GitHub, puis ferme-la avant la fin. Bip et vibration à 1 minute, à chaque seconde des 5 dernières, puis une alarme à la fin.</p>
       <div id="countdown" aria-live="off">05:00</div>
       <p id="timer-label" class="small muted center">Prêt</p>
       <div class="btn-grid">
@@ -107,7 +107,11 @@
       <div class="row">
         <label class="toggle"><input type="checkbox" id="sound-toggle" checked /> 🔊 Bip sonore</label>
         <label class="toggle"><input type="checkbox" id="vibrate-toggle" checked /> 📳 Vibration</label>
+        <button id="test-alert-btn" type="button" class="link">🔈 Tester le son et la vibration</button>
         <button id="notif-btn" type="button" class="link">🔔 Activer les notifications</button>
+      </div>
+      <div class="row" id="wakelock-row">
+        <label class="toggle"><input type="checkbox" id="wakelock-toggle" checked /> 💡 Garder l'écran allumé pendant le chrono</label>
       </div>
       <div class="row reminder" id="reminder-row">
         <label class="toggle"><input type="checkbox" id="reminder-toggle" /> ⏰ Rappel quotidien à</label>

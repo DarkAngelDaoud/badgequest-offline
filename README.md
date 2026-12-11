@@ -16,7 +16,7 @@ Elle marche sur **PC et téléphone**, et peut s'installer comme une application
 - **Parcours pas à pas** : chaque étape se coche, et les **paliers** (Pull Shark 2/16/128/1024, Pair Extraordinaire, Galaxy Brain, Starstruck) s'affichent en médailles Base, Bronze, Argent et Or avec un compteur.
 - **Mode clair, sombre ou automatique**, et **rappel quotidien** par notification (appli ouverte ou en arrière-plan).
 - **Quêtes de badges GitHub** : Quickdraw, Pull Shark, YOLO, Pair Extraordinaire, Galaxy Brain, Starstruck, Public Sponsor, avec le « comment faire » de chacune et le pourcentage de complétion.
-- **Chrono** : sprints de 5 min (Quickdraw) et 3 min, pause, alerte à 1 minute, bip sonore, vibration sur téléphone et notification à la fin. Le chrono reste juste même si l'onglet passe en arrière-plan ou si la page est rechargée.
+- **Chrono** : sprints de 5 min (Quickdraw) et 3 min, pause, alerte à 1 minute, bip et petite vibration à chaque seconde des 5 dernières, **alarme sonore et vibration bien reconnaissables à la fin**, bouton « Tester le son et la vibration », écran gardé allumé pendant le sprint (téléphone) et notification. Le chrono reste juste même si l'onglet passe en arrière-plan ou si la page est rechargée.
 - **XP, niveaux et série** : Novice → Apprenti → Contributeur → Collaborateur → Merger confirmé → Maître du Merge.
 - **Générateur de commandes Git** : identité, premier push, branche + PR, commit co-écrit (`Co-authored-by`), nettoyage après merge, vérification de l'e-mail. Ton pseudo et ton dépôt sont insérés automatiquement.
 - **Copie en un clic**, avec un repli si le presse-papiers est bloqué (ouverture en `file://`).
