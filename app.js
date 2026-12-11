@@ -2167,6 +2167,171 @@ function setupLang() {
 
 /* ---------- Raccourcis de l'icône (appui long sur l'appli installée) ----------
    index.html?raccourci=sprint | synchro | objectif */
+/* ---------- Profil public : lien partageable ?profil=pseudo ---------- */
+const PROFILE_PARAM = "profil";
+const PROFILE_BADGES = ["pull_shark", "starstruck", "quickdraw"]; // ceux que l'API publique permet d'estimer
+let profileShown = "";
+
+const profileLink = (user) => `${SHARE_URL}?${PROFILE_PARAM}=${encodeURIComponent(user)}`;
+const avatarUrl = (user) => `https://github.com/${encodeURIComponent(user)}.png?size=96`;
+
+function readProfileParam() {
+  const v = new URLSearchParams(location.search).get(PROFILE_PARAM);
+  const user = v ? slug(v).slice(0, 39) : "";
+  return /^[A-Za-z0-9-]+$/.test(user) ? user : "";
+}
+
+/* Palier estimé : 0 = pas encore, 1 = Base, 2 = Bronze… */
+function estimateTier(id, n) {
+  const q = questById(id);
+  return q.tiers ? q.tiers.filter((v) => n >= v).length : (n ? 1 : 0);
+}
+
+/* Données publiques d'un pseudo. full = aussi Quickdraw et les 5 dernières PR (une recherche de plus). */
+async function fetchPublicProfile(user, full = true) {
+  const u = encodeURIComponent(user);
+  const q = (s) => encodeURIComponent(s).replace(/%20/g, "+");
+  const info = await ghGet(`/users/${u}`); // 404 si le pseudo n'existe pas
+  const login = String(info.login || user);
+  const merged = await ghGet(`/search/issues?q=${q(`author:${login} type:pr is:merged`)}&per_page=${full ? 5 : 1}&sort=created&order=desc`);
+  const repos = await ghGet(`/users/${u}/repos?per_page=100&type=owner&sort=updated`);
+  let best = { stars: 0, name: "" };
+  (Array.isArray(repos) ? repos : []).forEach((r) => {
+    if (r && r.stargazers_count > best.stars) best = { stars: r.stargazers_count, name: String(r.name || "") };
+  });
+  let quickdraw = null;
+  if (full) {
+    const closed = await ghGet(`/search/issues?q=${q(`author:${login} is:closed`)}&per_page=100&sort=created&order=desc`);
+    quickdraw = (closed.items || []).some((it) => it.closed_at && (Date.parse(it.closed_at) - Date.parse(it.created_at)) < 5 * 60 * 1000);
+  }
+  return {
+    user: login,
+    name: String(info.name || "").slice(0, 80),
+    mergedPrs: Number(merged.total_count) || 0,
+    bestStars: best.stars,
+    bestRepo: best.name,
+    quickdraw,
+    prs: full ? compactPrs(merged.items).slice(0, 5) : [],
+    at: Date.now()
+  };
+}
+
+/* Mon propre profil : on réutilise la dernière synchro, sans appel réseau. */
+function ownProfileData(user) {
+  const s = state.sync;
+  if (!s || !s.data || slug(s.user || "").toLowerCase() !== user.toLowerCase()) return null;
+  const d = s.data;
+  return { user, name: "", mergedPrs: d.mergedPrs, bestStars: d.bestStars, bestRepo: d.bestRepo, quickdraw: d.quickdraw, prs: (d.prs || []).slice(0, 5), at: s.at };
+}
+
+function profileBadgeLine(id, p) {
+  const q = questById(id);
+  const li = document.createElement("li");
+  li.className = "profile-badge";
+  const logo = document.createElement("span");
+  logo.className = "profile-logo";
+  logo.innerHTML = badgeSvg(id);
+  const text = document.createElement("span");
+  const name = document.createElement("strong");
+  name.textContent = q.title;
+  const detail = document.createElement("small");
+  let got;
+  if (id === "quickdraw") {
+    got = !!p.quickdraw;
+    detail.textContent = p.quickdraw == null ? T("non vérifié") : got ? T("repéré ✓") : T("pas encore");
+  } else {
+    const n = id === "pull_shark" ? p.mergedPrs : p.bestStars;
+    const t = estimateTier(id, n);
+    got = t >= 1;
+    const unit = qx(q, "unit");
+    detail.textContent = got
+      ? T("{n} {unit} • palier {tier}", { n, unit, tier: tierName(t - 1) })
+      : T("{n} {unit} • pas encore ({goal} pour l'obtenir)", { n, unit, goal: q.tiers[0] });
+  }
+  li.classList.toggle("got", got);
+  text.append(name, detail);
+  li.append(logo, text);
+  return li;
+}
+
+function renderProfile(p, status) {
+  const user = profileShown;
+  $("profile-avatar").src = avatarUrl(user);
+  $("profile-title").textContent = T("Profil de {user}", { user: p ? p.user : user });
+  $("profile-sub").textContent = p && p.name ? p.name : "@" + user;
+  $("profile-gh-link").href = PROFILE_URL(user);
+  $("profile-status").textContent = status || "";
+  const list = $("profile-badges");
+  list.innerHTML = "";
+  const prs = $("profile-prs");
+  prs.innerHTML = "";
+  $("profile-prs-title").classList.toggle("hidden", !(p && p.prs && p.prs.length));
+  if (!p) return;
+  const got = PROFILE_BADGES.filter((id) => (id === "quickdraw" ? p.quickdraw : estimateTier(id, id === "pull_shark" ? p.mergedPrs : p.bestStars) >= 1)).length;
+  $("profile-status").textContent = status || T("{n} badge(s) repéré(s) sur 3 vérifiables", { n: got });
+  PROFILE_BADGES.forEach((id) => list.appendChild(profileBadgeLine(id, p)));
+  (p.prs || []).forEach((pr) => {
+    const li = document.createElement("li");
+    const a = document.createElement("a");
+    a.href = pr.url;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.textContent = pr.title;
+    const meta = document.createElement("small");
+    meta.className = "muted";
+    meta.textContent = ` ${pr.repo} • ${formatDay(pr.at)}`;
+    li.append(a, meta);
+    prs.appendChild(li);
+  });
+}
+
+async function openProfile(user) {
+  user = slug(user || "");
+  if (!user) {
+    toast(T("Renseigne d'abord ton pseudo GitHub."), true);
+    $("sync-user").focus();
+    return;
+  }
+  profileShown = user;
+  const dlg = $("profile-dialog");
+  if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); }
+  const own = ownProfileData(user);
+  if (own) { renderProfile(own); return; }
+  if (!navigator.onLine) { renderProfile(null, T("Hors ligne : ce profil s'affichera avec Internet.")); return; }
+  renderProfile(null, T("⏳ Lecture du profil sur GitHub…"));
+  try {
+    const p = await fetchPublicProfile(user);
+    if (profileShown === user) renderProfile(p);
+  } catch (e) {
+    if (profileShown === user) renderProfile(null, e instanceof SyncError ? e.message : T("Impossible de lire ce profil. Réessaie plus tard."));
+  }
+}
+
+function closeProfile() {
+  const dlg = $("profile-dialog");
+  if (dlg.close) dlg.close(); else dlg.removeAttribute("open");
+}
+
+async function copyProfileLink() {
+  const text = profileLink(profileShown);
+  let ok = false;
+  if (navigator.clipboard && window.isSecureContext) {
+    try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { ok = false; }
+  }
+  if (!ok) ok = fallbackCopy(text);
+  toast(ok ? T("🔗 Lien du profil copié") : T("Copie impossible ici."), !ok);
+}
+
+function setupProfile() {
+  $("my-profile-btn").addEventListener("click", () => openProfile(state.user));
+  $("profile-copy-btn").addEventListener("click", copyProfileLink);
+  $("profile-close-btn").addEventListener("click", closeProfile);
+  $("profile-dialog").addEventListener("close", () => {
+    // Le lien ?profil=… ne sert qu'à l'ouverture : on le retire pour qu'un rechargement ouvre l'appli normalement.
+    if (readProfileParam()) { try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) { /* ignoré */ } }
+  });
+}
+
 const SHORTCUTS = ["sprint", "synchro", "objectif"];
 
 function readShortcut() {
@@ -2248,6 +2413,7 @@ function init() {
   setupHistory();
   setupDaily();
   setupShare();
+  setupProfile();
   setupLang();
   applyLang();
   applyTheme();
@@ -2256,6 +2422,8 @@ function init() {
   resumeTimerAfterLoad();
   const shortcut = readShortcut();
   if (shortcut) setTimeout(() => runShortcut(shortcut), 100);
+  const shared = readProfileParam();
+  if (shared) setTimeout(() => openProfile(shared), 150);
 }
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

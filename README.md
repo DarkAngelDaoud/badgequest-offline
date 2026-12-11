@@ -23,6 +23,7 @@ Elle marche sur **PC et téléphone**, et peut s'installer comme une application
 - **XP, niveaux et série** : Novice → Apprenti → Contributeur → Collaborateur → Merger confirmé → Maître du Merge.
 - **Générateur de commandes Git** : identité, premier push, branche + PR, commit co-écrit (`Co-authored-by`), nettoyage après merge, vérification de l'e-mail. Ton pseudo et ton dépôt sont insérés automatiquement.
 - **Copie en un clic**, avec un repli si le presse-papiers est bloqué (ouverture en `file://`).
+- **Profil public** : « 👤 Mon profil public » montre ce que voient les autres (badges estimés, dernières PR) et donne un lien à partager, du type `…/badgequest-offline/?profil=TonPseudo`. Le lien marche pour n'importe quel pseudo GitHub.
 - **Partager ma progression** : crée une image de tes badges, de ton niveau et de tes chiffres (PR fusionnées, série) à poster ou envoyer. L'image est créée sur l'appareil, rien n'est envoyé sans ton accord.
 - **Objectif du jour** : une petite mission utile chaque jour (corriger une faute dans le README, ouvrir une issue avec une idée…), +20 XP quand elle est faite, et une seule fois par jour la possibilité d'en tirer une autre.
 - **Graphique de progression** : tes PR fusionnées semaine par semaine (8 dernières semaines), avec le détail au survol ou au toucher.
