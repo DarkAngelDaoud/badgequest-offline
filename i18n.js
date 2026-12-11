@@ -5,6 +5,13 @@
 "use strict";
 
 const I18N_EN = {
+  "🧭 Où trouver des questions auxquelles répondre": "🧭 Where to find questions to answer",
+  "Ces liens ouvrent les Discussions GitHub encore sans réponse, les plus récentes d'abord. Choisis un sujet que tu connais.": "These links open GitHub Discussions that still have no answer, newest first. Pick a topic you know.",
+  "🌍 Communauté GitHub (toutes les questions)": "🌍 GitHub Community (all questions)",
+  "Lis toute la question et teste ta réponse avant de l'envoyer.": "Read the whole question and test your answer before posting it.",
+  "Donne la solution étape par étape, avec un petit exemple de code si besoin.": "Give the solution step by step, with a small code example if needed.",
+  "Cite la documentation officielle quand tu peux.": "Quote the official documentation when you can.",
+  "Reviens voir : si la personne répond, aide-la jusqu'au bout. C'est elle qui marque ta réponse comme acceptée.": "Come back: if the person replies, help them all the way. They are the one who marks your answer as accepted.",
   "Suit le réglage de l'appareil": "Follows your device setting",
   "Fond blanc": "White background",
   "Bleu nuit": "Midnight blue",

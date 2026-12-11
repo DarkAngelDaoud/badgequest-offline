@@ -223,6 +223,14 @@ test("Thèmes : les 6 palettes s'appliquent et le choix est retenu", () => {
   equal(app("normalizeState({ completed: [], theme: 'arc-en-ciel' }).theme"), "auto", "thème inconnu");
 });
 
+test("Guide Galaxy Brain : liens vers des Discussions sans réponse", () => {
+  freshState();
+  const links = [...w.document.querySelectorAll('details.quest-help[data-id="galaxy_brain"] .galaxy-links a')];
+  assert(links.length >= 5, `liens trouvés : ${links.length}`);
+  assert(links.every((a) => a.href.startsWith("https://github.com/")), "liens vers GitHub uniquement");
+  assert(links.slice(1).every((a) => decodeURIComponent(a.href).includes("is:unanswered") && a.href.includes("type=discussions")), "recherche des questions sans réponse");
+});
+
 /* ---------- Lancement ---------- */
 async function run() {
   await loadApp();
