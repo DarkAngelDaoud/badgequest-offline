@@ -26,6 +26,7 @@ Elle marche sur **PC et téléphone**, et peut s'installer comme une application
 - **Partager ma progression** : crée une image de tes badges, de ton niveau et de tes chiffres (PR fusionnées, série) à poster ou envoyer. L'image est créée sur l'appareil, rien n'est envoyé sans ton accord.
 - **Objectif du jour** : une petite mission utile chaque jour (corriger une faute dans le README, ouvrir une issue avec une idée…), +20 XP quand elle est faite, et une seule fois par jour la possibilité d'en tirer une autre.
 - **Graphique de progression** : tes PR fusionnées semaine par semaine (8 dernières semaines), avec le détail au survol ou au toucher.
+- **Série de contributions** : le nombre de jours d'affilée avec au moins une PR fusionnée (d'après GitHub), ton record, et un rappel s'il faut fusionner aujourd'hui pour garder la série.
 - **Calendrier d'activité** : une grille d'une case par jour sur 18 semaines, plus foncée quand tu as fusionné plus de PR ce jour-là (détail au survol).
 - **Mes dernières PR** : après une synchro GitHub, la liste de tes pull requests fusionnées (titre, dépôt, date) avec un lien direct vers chacune.
 - **Journal de bord** horodaté.

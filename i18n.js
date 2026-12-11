@@ -5,6 +5,14 @@
 "use strict";
 
 const I18N_EN = {
+  "{n} jours": "{n} days",
+  "{n} jour": "{n} day",
+  "Fusionne une PR aujourd'hui pour garder ta série !": "Merge a PR today to keep your streak!",
+  "C'est ton record, bravo !": "That's your record, well done!",
+  "Fusionne une PR aujourd'hui pour lancer une série.": "Merge a PR today to start a streak.",
+  "🔥 Série de contributions": "🔥 Contribution streak",
+  "🏆 Record": "🏆 Record",
+  "0 jour": "0 days",
   "{date} : {n} PR fusionnées": "{date}: {n} merged PRs",
   "{date} : {n} PR fusionnée": "{date}: {n} merged PR",
   "{date} : aucune PR": "{date}: no PR",
