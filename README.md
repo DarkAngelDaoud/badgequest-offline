@@ -1,5 +1,10 @@
 # 🏆 BadgeQuest Offline
 
+**▶️ Ouvrir l'appli en ligne : https://darkangeldaoud.github.io/badgequest-offline/**
+
+[![Démo en ligne](https://img.shields.io/badge/d%C3%A9mo-en%20ligne-7c3aed?logo=github)](https://darkangeldaoud.github.io/badgequest-offline/)
+[![Licence MIT](https://img.shields.io/badge/licence-MIT-22c55e)](LICENSE)
+
 Petite application web **100 % hors ligne** (HTML, CSS et JavaScript pur, sans dépendance) pour planifier, chronométrer et suivre ses contributions GitHub, avec un esprit « jeu » : quêtes, XP, niveaux et série de jours.
 
 Elle marche sur **PC et téléphone**, et peut s'installer comme une application (PWA).
@@ -21,7 +26,9 @@ Elle marche sur **PC et téléphone**, et peut s'installer comme une application
 
 ## 🚀 Utilisation
 
-**Le plus simple :** double-clique sur `index.html`.
+**Le plus simple :** ouvre **https://darkangeldaoud.github.io/badgequest-offline/** sur ton PC ou ton téléphone. Après la première visite, l'appli marche aussi sans connexion, et tu peux l'installer (« Ajouter à l'écran d'accueil »).
+
+**Sans Internet :** double-clique sur `index.html`.
 
 **Pour avoir le mode hors ligne complet et l'installation (PWA)**, il faut servir les fichiers en HTTP :
 
@@ -31,7 +38,9 @@ python -m http.server 8000
 # puis ouvre http://localhost:8000
 ```
 
-Ou publie-le gratuitement avec **GitHub Pages** (Settings > Pages > Branch `main` / root).
+### 🌐 Mise en ligne (GitHub Pages)
+
+Le site est publié automatiquement par GitHub Pages à chaque fusion sur `main` (Settings > Pages > Branch `main` / root). Le fichier `.nojekyll` demande à GitHub de servir les fichiers tels quels, sans passer par Jekyll : la mise en ligne est plus rapide et aucun fichier n'est ignoré.
 
 ## 📁 Structure
 
