@@ -39,7 +39,16 @@
         <div class="hero-actions">
           <div class="level-chip" id="level-name">Novice</div>
           <button id="lang-btn" type="button" class="icon-btn secondary lang-btn" lang="en" aria-label="Switch to English">EN</button>
-          <button id="theme-btn" type="button" class="icon-btn secondary" aria-label="Changer de thème">🌓</button>
+          <div class="theme-wrap">
+            <button id="theme-btn" type="button" class="icon-btn secondary" aria-label="Changer de thème" aria-haspopup="true" aria-expanded="false" aria-controls="theme-menu">🌓</button>
+            <div id="theme-menu" class="theme-menu hidden" role="group" aria-labelledby="theme-menu-title">
+              <div class="theme-menu-head">
+                <strong id="theme-menu-title">🎨 Choisir un thème</strong>
+                <button id="theme-close-btn" type="button" class="link" aria-label="Fermer le choix du thème">✕</button>
+              </div>
+              <div id="theme-options" class="theme-options"></div>
+            </div>
+          </div>
         </div>
       </div>
       <div class="xp-track" role="progressbar" aria-label="Progression vers le niveau suivant" aria-valuemin="0" aria-valuemax="100">

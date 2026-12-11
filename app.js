@@ -174,7 +174,7 @@ function normalizeState(raw) {
   s.steps = s.steps && typeof s.steps === "object" ? s.steps : {};
   s.counts = s.counts && typeof s.counts === "object" ? s.counts : {};
   Object.keys(s.counts).forEach((k) => { s.counts[k] = Math.max(0, Math.floor(Number(s.counts[k]) || 0)); });
-  if (!["auto", "light", "dark"].includes(s.theme)) s.theme = "auto";
+  if (!THEMES.some((t) => t.id === s.theme)) s.theme = "auto";
   if (!["fr", "en"].includes(s.lang)) s.lang = null;
   s.reminder = Object.assign({ on: false, time: "19:00", lastDay: null }, typeof s.reminder === "object" ? s.reminder : {});
   if (!/^\d{2}:\d{2}$/.test(String(s.reminder.time))) s.reminder.time = "19:00";
@@ -1301,28 +1301,90 @@ function setupReminder() {
   setInterval(checkReminder, 30000);
 }
 
-/* ---------- Thème clair / sombre ---------- */
-const THEME_CYCLE = { auto: "light", light: "dark", dark: "auto" };
-const THEME_LABEL = { auto: ["🌓", "Thème automatique"], light: ["☀️", "Thème clair"], dark: ["🌙", "Thème sombre"] };
+/* ---------- Thèmes : automatique, clair, sombre, néon, pastel, sombre profond ---------- */
+const THEMES = [
+  { id: "auto", icon: "🌓", label: "Thème automatique", hint: "Suit le réglage de l'appareil" },
+  { id: "light", icon: "☀️", label: "Thème clair", hint: "Fond blanc" },
+  { id: "dark", icon: "🌙", label: "Thème sombre", hint: "Bleu nuit" },
+  { id: "neon", icon: "⚡", label: "Néon", hint: "Noir, rose et cyan électriques" },
+  { id: "pastel", icon: "🌸", label: "Pastel", hint: "Clair et doux, rose et lavande" },
+  { id: "deep", icon: "🌑", label: "Sombre profond", hint: "Noir pur, économise la batterie (OLED)" }
+];
+const THEME_COLOR = { light: "#f6f7fb", dark: "#0b0f1a", neon: "#07030f", pastel: "#fbf6fb", deep: "#000000" };
+const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
+
+function systemIsLight() {
+  return !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
+}
 
 function applyTheme() {
   document.documentElement.dataset.theme = state.theme;
-  const [icon, labelFr] = THEME_LABEL[state.theme];
-  const label = T(labelFr);
+  const th = themeById(state.theme);
+  const label = T(th.label);
   const btn = $("theme-btn");
-  btn.textContent = icon;
+  btn.textContent = th.icon;
   btn.title = T("{label} (cliquer pour changer)", { label });
   btn.setAttribute("aria-label", T("{label}. Changer de thème", { label }));
-  const dark = state.theme === "dark" || (state.theme === "auto" && !(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches));
-  document.querySelector('meta[name="theme-color"]').setAttribute("content", dark ? "#0b0f1a" : "#f6f7fb");
+  const key = state.theme === "auto" ? (systemIsLight() ? "light" : "dark") : state.theme;
+  document.querySelector('meta[name="theme-color"]').setAttribute("content", THEME_COLOR[key]);
+  renderThemeMenu();
+}
+
+function renderThemeMenu() {
+  const list = $("theme-options");
+  list.innerHTML = "";
+  THEMES.forEach((th) => {
+    const label = document.createElement("label");
+    label.className = "theme-option";
+    label.dataset.theme = th.id;
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = "theme";
+    input.value = th.id;
+    input.checked = state.theme === th.id;
+    input.addEventListener("change", () => chooseTheme(th.id));
+    const sw = document.createElement("span");
+    sw.className = `theme-swatch sw-${th.id}`;
+    sw.setAttribute("aria-hidden", "true");
+    const txt = document.createElement("span");
+    txt.className = "theme-text";
+    const strong = document.createElement("strong");
+    strong.textContent = `${th.icon} ${T(th.label)}`;
+    const small = document.createElement("small");
+    small.textContent = T(th.hint);
+    txt.append(strong, small);
+    label.append(input, sw, txt);
+    list.appendChild(label);
+  });
+}
+
+function chooseTheme(id) {
+  state.theme = themeById(id).id;
+  saveState();
+  applyTheme();
+  toast(T(themeById(state.theme).label));
+}
+
+function toggleThemeMenu(open) {
+  const menu = $("theme-menu");
+  const btn = $("theme-btn");
+  const show = open == null ? menu.classList.contains("hidden") : open;
+  menu.classList.toggle("hidden", !show);
+  btn.setAttribute("aria-expanded", String(show));
+  if (show) {
+    const checked = menu.querySelector("input:checked");
+    if (checked) checked.focus();
+  }
 }
 
 function setupTheme() {
-  $("theme-btn").addEventListener("click", () => {
-    state.theme = THEME_CYCLE[state.theme];
-    saveState();
-    applyTheme();
-    toast(T(THEME_LABEL[state.theme][1]));
+  $("theme-btn").addEventListener("click", (e) => { e.stopPropagation(); toggleThemeMenu(); });
+  $("theme-close-btn").addEventListener("click", () => { toggleThemeMenu(false); $("theme-btn").focus(); });
+  document.addEventListener("click", (e) => {
+    if (!$("theme-menu").classList.contains("hidden") && !e.target.closest("#theme-menu")) toggleThemeMenu(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !$("theme-menu").classList.contains("hidden")) { toggleThemeMenu(false); $("theme-btn").focus(); }
   });
   if (window.matchMedia) {
     const mq = window.matchMedia("(prefers-color-scheme: light)");
