@@ -99,6 +99,7 @@
       </div>
       <div class="btn-grid hero-btns">
         <a id="profile-btn" class="button profile" href="#git-box" rel="noopener">🏅 Vérifier sur mon profil</a>
+        <button id="share-btn" type="button" class="secondary">📤 Partager ma progression</button>
         <button id="install-btn" class="secondary hidden" type="button">📲 Installer l'application</button>
       </div>
     </header>
@@ -227,6 +228,18 @@
       BadgeQuest Offline • fonctionne sans connexion • aucune donnée envoyée
     </footer>
   </div>
+
+  <dialog id="share-dialog" class="share-dialog" aria-labelledby="share-title">
+    <h2 id="share-title">📤 Partager ma progression</h2>
+    <p class="small muted">Cette image est créée sur ton appareil. Rien n'est envoyé tant que tu ne la partages pas.</p>
+    <img id="share-img" alt="Image de ta progression : niveau, badges obtenus et chiffres clés" width="1080" height="1080" />
+    <div class="btn-grid">
+      <button id="share-native-btn" type="button" class="hidden">📤 Partager</button>
+      <button id="share-download-btn" type="button" class="secondary">⬇️ Télécharger l'image</button>
+      <button id="share-copy-btn" type="button" class="secondary">📋 Copier le texte</button>
+      <button id="share-close-btn" type="button" class="secondary">Fermer</button>
+    </div>
+  </dialog>
 
   <div id="toast" role="status" aria-live="polite"></div>
 
