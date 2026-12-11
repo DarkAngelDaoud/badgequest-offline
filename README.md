@@ -50,3 +50,7 @@ ANDROID.md          transformer l'appli en application Android
 ## 📝 Licence
 
 MIT
+
+## Installer sur téléphone
+Ouvrez l'appli dans Chrome (Android) ou Safari (iPhone), puis « Ajouter à l'écran d'accueil ». Elle fonctionne ensuite hors ligne.
+Guide complet : voir ANDROID.md.
