@@ -136,8 +136,16 @@
     <!-- ===== Mes pull requests (historique synchronisé) ===== -->
     <section class="card" id="pr-box" aria-labelledby="pr-title">
       <div class="section-head">
-        <h2 id="pr-title">🗂️ Mes dernières PR</h2>
+        <h2 id="pr-title">🗂️ Mes pull requests</h2>
         <span class="small muted" id="pr-info"></span>
+      </div>
+      <div id="chart-wrap" class="chart-wrap hidden">
+        <div class="chart-head">
+          <h3 id="chart-title">📈 PR fusionnées par semaine</h3>
+          <span class="small muted" id="chart-summary"></span>
+        </div>
+        <div id="pr-chart" class="chart"></div>
+        <table id="chart-table" class="sr-only"></table>
       </div>
       <ul id="pr-list"></ul>
       <button id="pr-more-btn" type="button" class="link hidden" aria-controls="pr-list">Afficher plus</button>
