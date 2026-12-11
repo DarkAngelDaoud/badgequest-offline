@@ -23,6 +23,7 @@ const QUESTS = [
   },
   {
     id: "pull_shark", title: "Pull Shark", xp: 150, kind: "solo",
+    tiers: [2, 16, 128, 1024], unit: "PR fusionnées",
     desc: "Faire fusionner 2 pull requests (palier bronze ; 16, 128, 1024 pour les suivants).",
     steps: [
       "Utilise « 2. Branche + PR » dans le générateur ci-dessous.",
@@ -44,6 +45,7 @@ const QUESTS = [
   },
   {
     id: "pair_extraordinaire", title: "Pair Extraordinaire", xp: 180, kind: "ext",
+    tiers: [1, 10, 24, 48], unit: "PR co-écrites fusionnées",
     desc: "Avoir un commit co-écrit (Co-authored-by) dans une pull request fusionnée.",
     steps: [
       "Trouve un vrai co-auteur (ami, collègue) qui accepte de participer.",
@@ -55,6 +57,7 @@ const QUESTS = [
   },
   {
     id: "galaxy_brain", title: "Galaxy Brain", xp: 160, kind: "ext",
+    tiers: [2, 8, 16, 32], unit: "réponses acceptées",
     desc: "Avoir 2 réponses acceptées dans des Discussions GitHub.",
     steps: [
       "Va sur des dépôts publics qui ont l'onglet Discussions (catégorie Q&A).",
@@ -65,6 +68,7 @@ const QUESTS = [
   },
   {
     id: "starstruck", title: "Starstruck", xp: 200, kind: "ext",
+    tiers: [16, 128, 512, 4096], unit: "étoiles",
     desc: "Recevoir 16 étoiles sur un dépôt.",
     steps: [
       "Soigne le README (capture d'écran, lien vers la démo).",
@@ -86,6 +90,12 @@ const QUESTS = [
 
 const KIND_LABEL = { solo: ["solo", "Faisable seul"], ext: ["ext", "Besoin d'autres personnes"], paid: ["paid", "Payant"] };
 
+/* Paliers : 1er palier = badge de base, puis bronze, argent et or. */
+const TIER_NAMES = ["Base", "Bronze", "Argent", "Or"];
+const TIER_XP = 50; // XP bonus par palier au-delà du premier
+const STATE_LABEL = { todo: "À faire", progress: "En cours", done: "Obtenu" };
+const PROFILE_URL = (user) => `https://github.com/${encodeURIComponent(user)}?tab=achievements`;
+
 /* ---------- État ---------- */
 function defaultState() {
   return {
@@ -98,6 +108,10 @@ function defaultState() {
     log: [],
     user: "", repo: "badgequest-offline", branch: "feat/quest-timer", coName: "", coEmail: "",
     sound: true, vibrate: true,
+    steps: {},   // { idQuête: [true, false, …] } étapes cochées
+    counts: {},  // { idQuête: nombre } compteur pour les paliers
+    theme: "auto",
+    reminder: { on: false, time: "19:00", lastDay: null },
     timer: null // { endAt, pausedLeft, total, label }
   };
 }
@@ -118,6 +132,12 @@ function normalizeState(raw) {
   // Ancien format : streak était un nombre
   if (typeof s.streak === "number") s.streak = { count: s.streak, lastDay: todayKey() };
   if (!s.streak || typeof s.streak !== "object") s.streak = base.streak;
+  s.steps = s.steps && typeof s.steps === "object" ? s.steps : {};
+  s.counts = s.counts && typeof s.counts === "object" ? s.counts : {};
+  Object.keys(s.counts).forEach((k) => { s.counts[k] = Math.max(0, Math.floor(Number(s.counts[k]) || 0)); });
+  if (!["auto", "light", "dark"].includes(s.theme)) s.theme = "auto";
+  s.reminder = Object.assign({ on: false, time: "19:00", lastDay: null }, typeof s.reminder === "object" ? s.reminder : {});
+  if (!/^\d{2}:\d{2}$/.test(String(s.reminder.time))) s.reminder.time = "19:00";
   s.bonusXp = Number(s.bonusXp) || 0;
   s.sprints = Number(s.sprints) || 0;
   s.version = SAVE_VERSION;
@@ -224,12 +244,57 @@ function notify(title, body) {
   } catch (e) { /* certains navigateurs mobiles refusent new Notification() */ }
 }
 
-/* ---------- Rendu ---------- */
-function computeXp() {
-  const questXp = QUESTS.reduce((sum, q) => (state.completed.includes(q.id) ? sum + q.xp : sum), 0);
-  return questXp + state.bonusXp;
+/* ---------- Progression des quêtes ---------- */
+const questById = (id) => QUESTS.find((q) => q.id === id);
+const getCount = (q) => state.counts[q.id] || 0;
+const stepsOf = (q) => (Array.isArray(state.steps[q.id]) ? state.steps[q.id] : []);
+const stepsDone = (q) => (isDone(q) ? q.steps.length : q.steps.filter((_, i) => stepsOf(q)[i]).length);
+const isDone = (q) => state.completed.includes(q.id);
+
+/* Nombre de paliers atteints (0 à 4) d'après le compteur. */
+function tierIndex(q) {
+  if (!q.tiers) return isDone(q) ? 1 : 0;
+  const n = getCount(q);
+  let t = q.tiers.filter((v) => n >= v).length;
+  if (isDone(q)) t = Math.max(t, 1);
+  return t;
 }
 
+function questState(q) {
+  if (isDone(q)) return "done";
+  return stepsDone(q) > 0 || getCount(q) > 0 ? "progress" : "todo";
+}
+
+/* Pourcentage affiché sur l'anneau du logo. */
+function questPct(q) {
+  if (isDone(q)) return 100;
+  const steps = q.steps.length ? stepsDone(q) / q.steps.length : 0;
+  const count = q.tiers ? Math.min(getCount(q) / q.tiers[0], 1) : 0;
+  return Math.round(Math.max(steps, count) * 100);
+}
+
+function computeXp() {
+  const questXp = QUESTS.reduce((sum, q) => (isDone(q) ? sum + q.xp : sum), 0);
+  const tierXp = QUESTS.reduce((sum, q) => (q.tiers ? sum + Math.max(0, tierIndex(q) - 1) * TIER_XP : sum), 0);
+  return questXp + tierXp + state.bonusXp;
+}
+
+/* Prochain objectif : badges faisables seul, puis paliers solo, puis le reste. */
+function nextGoal() {
+  const byKind = (k) => QUESTS.filter((q) => q.kind === k);
+  for (const q of byKind("solo")) if (!isDone(q)) return { q, title: q.title, text: q.desc, pct: questPct(q) };
+  for (const q of byKind("solo")) {
+    const t = tierIndex(q);
+    if (q.tiers && t < q.tiers.length) {
+      const goal = q.tiers[t];
+      return { q, title: `${q.title} • ${TIER_NAMES[t]}`, text: `${getCount(q)} / ${goal} ${q.unit}`, pct: Math.round(Math.min(getCount(q) / goal, 1) * 100) };
+    }
+  }
+  for (const q of [...byKind("ext"), ...byKind("paid")]) if (!isDone(q)) return { q, title: q.title, text: q.desc, pct: questPct(q) };
+  return null;
+}
+
+/* ---------- Rendu ---------- */
 function renderStatus() {
   const xp = computeXp();
   const level = Math.floor(xp / XP_PER_LEVEL) + 1;
@@ -238,7 +303,7 @@ function renderStatus() {
   const name = LEVEL_NAMES[Math.min(level - 1, LEVEL_NAMES.length - 1)];
   const streak = currentStreak();
   const done = state.completed.length;
-  const questPct = Math.round((done / QUESTS.length) * 100);
+  const questPctAll = Math.round((done / QUESTS.length) * 100);
 
   $("status-bar").textContent = `Niveau ${level} • ${xp} XP • Série : ${streak} jour${streak > 1 ? "s" : ""}`;
   $("level-name").textContent = name;
@@ -246,12 +311,146 @@ function renderStatus() {
   $("xp-fill").parentElement.setAttribute("aria-valuenow", String(pct));
   $("xp-next").textContent = `${xpInLevel} / ${XP_PER_LEVEL} XP avant le niveau ${level + 1}`;
   $("stat-quests").textContent = `${done}/${QUESTS.length}`;
-  $("stat-pct").textContent = `${questPct} %`;
+  $("stat-pct").textContent = `${questPctAll} %`;
   $("stat-streak").textContent = `${streak} 🔥`;
   $("stat-sprints").textContent = String(state.sprints);
-  $("quest-pct").textContent = `${questPct} %`;
-  $("quest-fill").style.width = `${questPct}%`;
+  $("quest-pct").textContent = `${questPctAll} %`;
+  $("quest-fill").style.width = `${questPctAll}%`;
+  renderHome();
   return level;
+}
+
+function logoEl(q, extraClass = "") {
+  const wrap = document.createElement("div");
+  const st = questState(q);
+  const c = badgeColor(q.id);
+  wrap.className = `badge-logo ${st} ${extraClass}`.trim();
+  wrap.style.setProperty("--c1", c.from);
+  wrap.style.setProperty("--c2", c.to);
+  wrap.style.setProperty("--p", String(questPct(q)));
+  wrap.dataset.id = q.id;
+  wrap.innerHTML = badgeSvg(q.id);
+  return wrap;
+}
+
+function renderHome() {
+  // Étagère de badges
+  const shelf = $("badge-shelf");
+  shelf.innerHTML = "";
+  QUESTS.forEach((q) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "shelf-item";
+    const st = questState(q);
+    b.setAttribute("aria-label", `${q.title} : ${STATE_LABEL[st]}`);
+    b.title = `${q.title} • ${STATE_LABEL[st]}`;
+    const name = document.createElement("span");
+    name.className = "shelf-name";
+    name.textContent = q.title;
+    b.append(logoEl(q), name);
+    if (q.tiers && tierIndex(q) > 1) {
+      const m = document.createElement("span");
+      m.className = `mini-medal t${tierIndex(q) - 1}`;
+      m.textContent = TIER_NAMES[tierIndex(q) - 1][0];
+      b.appendChild(m);
+    }
+    b.addEventListener("click", () => openQuest(q.id));
+    shelf.appendChild(b);
+  });
+  $("shelf-count").textContent = `${state.completed.length} / ${QUESTS.length} obtenus`;
+
+  // Prochain objectif
+  const g = nextGoal();
+  const box = $("next-goal");
+  box.innerHTML = "";
+  if (!g) {
+    box.innerHTML = '<div class="goal-text"><strong>Tout est débloqué 🎉</strong><span class="small muted">Tu as tous les badges et tous les paliers suivis ici.</span></div>';
+  } else {
+    const c = badgeColor(g.q.id);
+    box.style.setProperty("--c1", c.from);
+    box.style.setProperty("--c2", c.to);
+    const t = document.createElement("div");
+    t.className = "goal-text";
+    t.innerHTML = '<span class="eyebrow">Prochain objectif</span>';
+    const strong = document.createElement("strong");
+    strong.textContent = g.title;
+    const span = document.createElement("span");
+    span.className = "small muted";
+    span.textContent = g.text;
+    const bar = document.createElement("div");
+    bar.className = "goal-bar";
+    bar.innerHTML = `<div style="width:${g.pct}%"></div>`;
+    t.append(strong, span, bar);
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "secondary small-btn";
+    open.textContent = "Voir le parcours";
+    open.addEventListener("click", () => openQuest(g.q.id));
+    box.append(logoEl(g.q, "sm"), t, open);
+  }
+
+  // Lien profil
+  const user = slug(state.user);
+  const link = $("profile-btn");
+  link.href = user ? PROFILE_URL(user) : "#git-box";
+  link.target = user ? "_blank" : "";
+}
+
+function openQuest(id) {
+  const det = document.querySelector(`details.quest-help[data-id="${id}"]`);
+  const item = det && det.closest(".quest-item");
+  if (!item) return;
+  det.open = true;
+  item.scrollIntoView({ behavior: "smooth", block: "start" });
+  item.classList.remove("glow");
+  void item.offsetWidth;
+  item.classList.add("glow");
+}
+
+function renderMedals(q, container) {
+  const t = tierIndex(q);
+  const n = getCount(q);
+  const wrap = document.createElement("div");
+  wrap.className = "tiers";
+
+  const medals = document.createElement("div");
+  medals.className = "medals";
+  q.tiers.forEach((v, i) => {
+    const m = document.createElement("div");
+    m.className = `medal t${i}${i < t ? " on" : ""}`;
+    m.title = `${TIER_NAMES[i]} : ${v} ${q.unit}`;
+    m.innerHTML = `<span class="medal-disc">${v >= 1000 ? Math.round(v / 1000) + "k" : v}</span><small>${TIER_NAMES[i]}</small>`;
+    medals.appendChild(m);
+  });
+
+  const counter = document.createElement("div");
+  counter.className = "counter";
+  const minus = document.createElement("button");
+  minus.type = "button";
+  minus.className = "secondary step-btn";
+  minus.textContent = "−";
+  minus.setAttribute("aria-label", `Retirer 1 (${q.title})`);
+  const input = document.createElement("input");
+  input.type = "number";
+  input.min = "0";
+  input.inputMode = "numeric";
+  input.value = String(n);
+  input.setAttribute("aria-label", `${q.unit} (${q.title})`);
+  const plus = document.createElement("button");
+  plus.type = "button";
+  plus.className = "secondary step-btn";
+  plus.textContent = "+";
+  plus.setAttribute("aria-label", `Ajouter 1 (${q.title})`);
+  minus.addEventListener("click", () => setCount(q, getCount(q) - 1));
+  plus.addEventListener("click", () => setCount(q, getCount(q) + 1));
+  input.addEventListener("change", () => setCount(q, parseInt(input.value, 10) || 0));
+  const label = document.createElement("span");
+  label.className = "small muted";
+  label.textContent = t < q.tiers.length ? `${q.unit} • ${TIER_NAMES[t]} à ${q.tiers[t]}` : `${q.unit} • palier Or atteint 🏆`;
+  counter.append(minus, input, plus, label);
+
+  wrap.append(medals, counter);
+  container.appendChild(wrap);
 }
 
 function renderQuests() {
@@ -260,42 +459,71 @@ function renderQuests() {
   list.innerHTML = "";
 
   QUESTS.forEach((q) => {
-    const checked = state.completed.includes(q.id);
+    const st = questState(q);
+    const c = badgeColor(q.id);
     const li = document.createElement("li");
-    li.className = `quest-item${checked ? " done" : ""}`;
+    li.className = `quest-item ${st}`;
+    li.style.setProperty("--c1", c.from);
+    li.style.setProperty("--c2", c.to);
 
-    const main = document.createElement("label");
+    const main = document.createElement("div");
     main.className = "quest-main";
-
-    const box = document.createElement("input");
-    box.type = "checkbox";
-    box.checked = checked;
-    box.setAttribute("aria-label", `Quête ${q.title} terminée`);
-    box.addEventListener("change", () => toggleQuest(q, box.checked));
 
     const body = document.createElement("div");
     body.className = "quest-body";
+    const head = document.createElement("div");
+    head.className = "quest-head";
     const title = document.createElement("div");
     title.className = "quest-title";
     title.textContent = q.title;
+    const pill = document.createElement("span");
+    pill.className = `state-pill ${st}`;
+    pill.textContent = STATE_LABEL[st];
+    head.append(title, pill);
     const desc = document.createElement("div");
     desc.className = "quest-desc";
     desc.textContent = q.desc;
     const tags = document.createElement("div");
     tags.className = "tags";
     const [cls, label] = KIND_LABEL[q.kind];
-    tags.innerHTML = `<span class="tag xp">+${q.xp} XP</span><span class="tag ${cls}">${label}</span>`;
-    body.append(title, desc, tags);
-    main.append(box, body);
+    tags.innerHTML = `<span class="tag xp">+${q.xp} XP</span><span class="tag ${cls}">${label}</span><span class="tag">${stepsDone(q)}/${q.steps.length} étapes</span>`;
+    body.append(head, desc, tags);
+    if (q.tiers) renderMedals(q, body);
+
+    const doneLabel = document.createElement("label");
+    doneLabel.className = "done-toggle";
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = st === "done";
+    box.setAttribute("aria-label", `Badge ${q.title} obtenu`);
+    box.addEventListener("change", () => toggleQuest(q, box.checked));
+    const boxText = document.createElement("span");
+    boxText.textContent = "Obtenu";
+    doneLabel.append(box, boxText);
+
+    main.append(logoEl(q), body, doneLabel);
 
     const help = document.createElement("details");
     help.className = "quest-help";
     help.dataset.id = q.id;
     if (openIds.has(q.id)) help.open = true;
     const sum = document.createElement("summary");
-    sum.textContent = "Comment faire ?";
+    sum.textContent = "Parcours pas à pas";
     const ol = document.createElement("ol");
-    q.steps.forEach((s) => { const it = document.createElement("li"); it.textContent = s; ol.appendChild(it); });
+    ol.className = "steps";
+    q.steps.forEach((s, i) => {
+      const it = document.createElement("li");
+      const lab = document.createElement("label");
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = isDone(q) || !!stepsOf(q)[i];
+      cb.addEventListener("change", () => toggleStep(q, i, cb.checked));
+      const txt = document.createElement("span");
+      txt.textContent = s;
+      lab.append(cb, txt);
+      it.appendChild(lab);
+      ol.appendChild(it);
+    });
     const warn = document.createElement("div");
     warn.className = "warn-box";
     warn.textContent = `🔔 ${q.warn}`;
@@ -303,8 +531,7 @@ function renderQuests() {
     if (q.action) {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = "full";
-      b.style.cssText = "margin:0 12px 12px;width:calc(100% - 24px)";
+      b.className = "full quest-action";
       b.textContent = q.action.label;
       b.addEventListener("click", () => { unlockAudio(); q.action.run(); $("timer-box").scrollIntoView({ behavior: "smooth", block: "center" }); });
       help.appendChild(b);
@@ -315,29 +542,103 @@ function renderQuests() {
   });
 }
 
-function toggleQuest(q, checked) {
-  unlockAudio();
-  const before = renderStatus();
-  if (checked && !state.completed.includes(q.id)) {
-    state.completed.push(q.id);
-    bumpStreak();
-    addLog(`✅ Quête « ${q.title} » validée (+${q.xp} XP)`);
-    beep(2, 1046);
-    vibrate([60, 40, 60]);
-    toast(`+${q.xp} XP • ${q.title} débloqué !`);
-  } else if (!checked) {
-    state.completed = state.completed.filter((id) => id !== q.id);
-    addLog(`↩️ Quête « ${q.title} » décochée`);
+/* ---------- Célébration ---------- */
+function celebrate(id) {
+  document.querySelectorAll(`.badge-logo[data-id="${id}"]`).forEach((el) => {
+    el.classList.remove("pop");
+    void el.offsetWidth;
+    el.classList.add("pop");
+  });
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const target = document.querySelector(`.quest-item .badge-logo[data-id="${id}"]`) || document.querySelector(`.badge-logo[data-id="${id}"]`);
+  if (!target) return;
+  const r = target.getBoundingClientRect();
+  const c = badgeColor(id);
+  const colors = [c.from, c.to, "#ffffff", "#fde047"];
+  for (let i = 0; i < 18; i++) {
+    const p = document.createElement("span");
+    p.className = "confetti";
+    const angle = (Math.PI * 2 * i) / 18;
+    const dist = 40 + Math.random() * 40;
+    p.style.left = `${r.left + r.width / 2}px`;
+    p.style.top = `${r.top + r.height / 2}px`;
+    p.style.background = colors[i % colors.length];
+    p.style.setProperty("--dx", `${Math.cos(angle) * dist}px`);
+    p.style.setProperty("--dy", `${Math.sin(angle) * dist}px`);
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 900);
   }
+}
+
+function afterProgressChange(beforeLevel) {
   saveState();
   const after = renderStatus();
-  if (after > before) {
+  if (after > beforeLevel) {
     const name = LEVEL_NAMES[Math.min(after - 1, LEVEL_NAMES.length - 1)];
     setTimeout(() => toast(`🎉 Niveau ${after} : ${name} !`), 900);
     beep(3, 1318);
   }
   renderQuests();
   renderLog();
+}
+
+function completeQuest(q) {
+  if (isDone(q)) return;
+  state.completed.push(q.id);
+  state.steps[q.id] = q.steps.map(() => true);
+  bumpStreak();
+  addLog(`✅ Badge « ${q.title} » obtenu (+${q.xp} XP)`);
+  beep(2, 1046);
+  vibrate([60, 40, 60]);
+  toast(`+${q.xp} XP • ${q.title} débloqué !`);
+  notify(`🏅 ${q.title} débloqué`, "Vérifie qu'il apparaît bien sur ton profil GitHub.");
+}
+
+function toggleQuest(q, checked) {
+  unlockAudio();
+  const before = renderStatus();
+  if (checked) {
+    completeQuest(q);
+    if (q.tiers && getCount(q) < q.tiers[0]) state.counts[q.id] = q.tiers[0];
+  } else {
+    state.completed = state.completed.filter((id) => id !== q.id);
+    if (q.tiers) state.counts[q.id] = Math.min(getCount(q), q.tiers[0] - 1);
+    addLog(`↩️ Badge « ${q.title} » décoché`);
+  }
+  afterProgressChange(before);
+  if (checked) celebrate(q.id);
+}
+
+function toggleStep(q, i, checked) {
+  const before = renderStatus();
+  const arr = stepsOf(q).slice();
+  arr[i] = checked;
+  state.steps[q.id] = arr;
+  if (checked) bumpStreak();
+  afterProgressChange(before);
+  if (checked && stepsDone(q) === q.steps.length && !isDone(q)) toast(`Toutes les étapes de ${q.title} sont faites : coche « Obtenu » dès que le badge apparaît.`);
+}
+
+function setCount(q, value) {
+  unlockAudio();
+  const before = renderStatus();
+  const prevTier = tierIndex(q);
+  state.counts[q.id] = Math.max(0, Math.min(1000000, Math.floor(value) || 0));
+  const newTier = q.tiers.filter((v) => state.counts[q.id] >= v).length;
+  let celebrateIt = false;
+  if (newTier >= 1 && !isDone(q)) { completeQuest(q); celebrateIt = true; }
+  else if (newTier > prevTier && prevTier >= 1) {
+    const name = TIER_NAMES[newTier - 1];
+    addLog(`🏅 ${q.title} : palier ${name} atteint (+${TIER_XP} XP)`);
+    toast(`🏅 ${q.title} ${name} !`);
+    notify(`🏅 ${q.title} ${name}`, `Palier ${name} atteint : ${state.counts[q.id]} ${q.unit}.`);
+    beep(3, 1175);
+    vibrate([60, 40, 60, 40, 120]);
+    bumpStreak();
+    celebrateIt = true;
+  }
+  afterProgressChange(before);
+  if (celebrateIt) celebrate(q.id);
 }
 
 function renderLog() {
@@ -379,6 +680,7 @@ function renderTimer() {
   const t = state.timer;
   const left = secondsLeft();
   el.classList.remove("warn", "urgent", "done");
+  renderHomeTimer(t, left);
   if (!t) {
     el.textContent = "05:00";
     $("timer-label").textContent = "Prêt";
@@ -398,6 +700,18 @@ function renderTimer() {
   document.title = left > 0 ? `${formatTime(left)} • BadgeQuest` : "BadgeQuest Offline";
 }
 
+function renderHomeTimer(t, left) {
+  const box = $("home-timer");
+  const running = t && left > 0;
+  box.classList.toggle("running", !!running);
+  box.classList.toggle("urgent", !!running && left <= 60);
+  $("home-timer-value").textContent = running ? formatTime(left) : "--:--";
+  $("home-timer-label").textContent = running
+    ? `${t.label}${t.pausedLeft != null ? " (en pause)" : ""}`
+    : "Aucun chrono en cours";
+  $("home-timer-btn").textContent = running ? "Voir le chrono" : "⚡ Sprint 5 min";
+}
+
 function tick() {
   const left = secondsLeft();
   if (left == null) return;
@@ -406,6 +720,7 @@ function tick() {
     beep(1, 660);
     vibrate(200);
     toast("⚠️ Plus qu'une minute !", true);
+    if (document.hidden) notify("⚠️ Plus qu'une minute", `${state.timer.label} : ferme l'issue ou la PR maintenant.`);
   }
   if (left <= 0 && state.timer.pausedLeft == null) {
     finishCountdown();
@@ -609,6 +924,7 @@ function setupGitHelper() {
       state[key] = input.value;
       saveState();
       renderCommand();
+      if (key === "user") renderHome();
     });
   });
   document.querySelectorAll("[data-cmd]").forEach((btn) => {
@@ -728,26 +1044,124 @@ function setupPwa() {
   window.addEventListener("appinstalled", () => toast("📲 Application installée !"));
 }
 
+function refreshNotifBtn() {
+  const btn = $("notif-btn");
+  if (!("Notification" in window)) return;
+  if (Notification.permission === "granted") btn.textContent = "🔔 Notifications actives";
+  else if (Notification.permission === "denied") btn.textContent = "🔕 Notifications bloquées";
+  else btn.textContent = "🔔 Activer les notifications";
+}
+
 function setupNotifications() {
   const btn = $("notif-btn");
-  if (!("Notification" in window)) { btn.classList.add("hidden"); return; }
-  const refresh = () => {
-    if (Notification.permission === "granted") btn.textContent = "🔔 Notifications actives";
-    else if (Notification.permission === "denied") btn.textContent = "🔕 Notifications bloquées";
-  };
-  refresh();
+  if (!("Notification" in window)) {
+    btn.classList.add("hidden");
+    $("reminder-row").classList.add("hidden");
+    return;
+  }
+  refreshNotifBtn();
   btn.addEventListener("click", async () => {
     if (Notification.permission === "default") {
       try { await Notification.requestPermission(); } catch (e) { /* ignoré */ }
     } else if (Notification.permission === "denied") {
       toast("Autorise les notifications dans les réglages du navigateur.", true);
+    } else {
+      notify("🔔 Test BadgeQuest", "Les notifications fonctionnent.");
     }
-    refresh();
+    refreshNotifBtn();
+  });
+}
+
+/* ---------- Rappel quotidien (notification locale) ----------
+   Sans serveur, le navigateur ne peut prévenir que si l'appli est ouverte ou en arrière-plan. */
+function checkReminder() {
+  const r = state.reminder;
+  if (!r.on) return;
+  const today = todayKey();
+  if (r.lastDay === today || nowHHMM() < r.time) return;
+  r.lastDay = today;
+  saveState();
+  if (state.streak.lastDay === today) return; // déjà actif aujourd'hui
+  const g = nextGoal();
+  const body = g ? `Prochain objectif : ${g.title}. ${g.text}` : "Passe voir ta progression.";
+  notify("🎯 C'est l'heure de ta quête GitHub", body);
+  toast("🎯 Rappel : " + (g ? g.title : "ta quête du jour"));
+}
+
+function setupReminder() {
+  const on = $("reminder-toggle");
+  const time = $("reminder-time");
+  on.checked = state.reminder.on;
+  time.value = state.reminder.time;
+  on.addEventListener("change", async () => {
+    state.reminder.on = on.checked;
+    if (on.checked && "Notification" in window && Notification.permission === "default") {
+      try { await Notification.requestPermission(); } catch (e) { /* ignoré */ }
+      refreshNotifBtn();
+    }
+    if (on.checked) {
+      state.reminder.lastDay = nowHHMM() >= state.reminder.time ? todayKey() : null;
+      toast(`⏰ Rappel chaque jour à ${state.reminder.time}`);
+    }
+    saveState();
+  });
+  time.addEventListener("change", () => {
+    if (!/^\d{2}:\d{2}$/.test(time.value)) return;
+    state.reminder.time = time.value;
+    state.reminder.lastDay = nowHHMM() >= time.value ? todayKey() : null;
+    saveState();
+  });
+  setInterval(checkReminder, 30000);
+}
+
+/* ---------- Thème clair / sombre ---------- */
+const THEME_CYCLE = { auto: "light", light: "dark", dark: "auto" };
+const THEME_LABEL = { auto: ["🌓", "Thème automatique"], light: ["☀️", "Thème clair"], dark: ["🌙", "Thème sombre"] };
+
+function applyTheme() {
+  document.documentElement.dataset.theme = state.theme;
+  const [icon, label] = THEME_LABEL[state.theme];
+  const btn = $("theme-btn");
+  btn.textContent = icon;
+  btn.title = `${label} (cliquer pour changer)`;
+  btn.setAttribute("aria-label", `${label}. Changer de thème`);
+  const dark = state.theme === "dark" || (state.theme === "auto" && !(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches));
+  document.querySelector('meta[name="theme-color"]').setAttribute("content", dark ? "#0b0f1a" : "#f6f7fb");
+}
+
+function setupTheme() {
+  $("theme-btn").addEventListener("click", () => {
+    state.theme = THEME_CYCLE[state.theme];
+    saveState();
+    applyTheme();
+    toast(THEME_LABEL[state.theme][1]);
+  });
+  if (window.matchMedia) {
+    const mq = window.matchMedia("(prefers-color-scheme: light)");
+    if (mq.addEventListener) mq.addEventListener("change", applyTheme);
+  }
+}
+
+/* ---------- Accueil ---------- */
+function setupHome() {
+  $("profile-btn").addEventListener("click", (e) => {
+    if (slug(state.user)) return; // le lien s'ouvre normalement
+    e.preventDefault();
+    toast("Renseigne d'abord ton pseudo GitHub.", true);
+    $("git-box").scrollIntoView({ behavior: "smooth", block: "start" });
+    setTimeout(() => $("gh-user").focus(), 400);
+  });
+  $("home-timer-btn").addEventListener("click", () => {
+    if (!(state.timer && secondsLeft() > 0)) startCountdown(300, "Sprint Quickdraw 5 min");
+    $("timer-box").scrollIntoView({ behavior: "smooth", block: "center" });
   });
 }
 
 /* ---------- Démarrage ---------- */
 function renderAll() {
+  applyTheme();
+  $("reminder-toggle").checked = state.reminder.on;
+  $("reminder-time").value = state.reminder.time;
   $("sound-toggle").checked = state.sound;
   $("vibrate-toggle").checked = state.vibrate;
   ["gh-user", "gh-repo", "gh-branch", "co-name", "co-email"].forEach((id, i) => {
@@ -771,13 +1185,18 @@ function init() {
   $("import-file").addEventListener("change", (e) => { importJson(e.target.files[0]); e.target.value = ""; });
   $("reset-all-btn").addEventListener("click", resetAll);
   document.addEventListener("pointerdown", unlockAudio, { once: true });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); checkReminder(); } });
 
   setupGitHelper();
   setupLog();
   setupPwa();
   setupNotifications();
+  setupReminder();
+  setupTheme();
+  setupHome();
+  applyTheme();
   renderAll();
+  checkReminder();
   resumeTimerAfterLoad();
 }
 

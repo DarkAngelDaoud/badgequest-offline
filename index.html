@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-theme="auto">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="description" content="BadgeQuest Offline : chrono, quêtes et commandes Git pour débloquer les badges GitHub, 100 % hors ligne." />
-  <meta name="theme-color" content="#0d1117" />
+  <meta name="theme-color" content="#0b0f1a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>BadgeQuest Offline</title>
@@ -16,26 +16,55 @@
 <body>
   <div class="container">
 
-    <!-- ===== En-tête : niveau, XP, série ===== -->
+    <!-- ===== Accueil : badges, niveau, prochain objectif ===== -->
     <header class="card" id="hero">
       <div class="hero-top">
-        <div>
-          <h1>🏆 BadgeQuest <span class="muted">Offline</span></h1>
-          <p id="status-bar" aria-live="polite">Niveau 1 • 0 XP • Série : 0 jour</p>
+        <div class="brand">
+          <img src="icons/icon-192.png" alt="" class="brand-logo" width="44" height="44" />
+          <div>
+            <h1>BadgeQuest <span class="muted">Offline</span></h1>
+            <p id="status-bar" aria-live="polite">Niveau 1 • 0 XP • Série : 0 jour</p>
+          </div>
         </div>
-        <div class="level-chip" id="level-name">Novice</div>
+        <div class="hero-actions">
+          <div class="level-chip" id="level-name">Novice</div>
+          <button id="theme-btn" type="button" class="icon-btn secondary" aria-label="Changer de thème">🌓</button>
+        </div>
       </div>
       <div class="xp-track" role="progressbar" aria-label="Progression vers le niveau suivant" aria-valuemin="0" aria-valuemax="100">
         <div id="xp-fill"></div>
       </div>
       <p class="small muted" id="xp-next">0 / 150 XP avant le niveau suivant</p>
+
+      <div class="section-head shelf-head">
+        <h2>🏅 Mes badges</h2>
+        <span class="small muted" id="shelf-count">0 / 7 obtenus</span>
+      </div>
+      <div class="shelf" id="badge-shelf"></div>
+      <p class="legend small muted"><span class="dot todo"></span>à faire <span class="dot progress"></span>en cours <span class="dot done"></span>obtenu</p>
+
+      <div class="home-grid">
+        <div class="next-goal" id="next-goal"></div>
+        <div class="home-timer" id="home-timer">
+          <div>
+            <span class="eyebrow">Chrono</span>
+            <div id="home-timer-value">--:--</div>
+            <span class="small muted" id="home-timer-label">Aucun chrono en cours</span>
+          </div>
+          <button id="home-timer-btn" type="button" class="secondary small-btn">⚡ Sprint 5 min</button>
+        </div>
+      </div>
+
       <div class="stats">
-        <div class="stat"><span id="stat-quests">0/7</span><small>quêtes</small></div>
+        <div class="stat"><span id="stat-quests">0/7</span><small>badges</small></div>
         <div class="stat"><span id="stat-pct">0 %</span><small>complétion</small></div>
         <div class="stat"><span id="stat-streak">0 🔥</span><small>série</small></div>
         <div class="stat"><span id="stat-sprints">0</span><small>sprints</small></div>
       </div>
-      <button id="install-btn" class="secondary full hidden" type="button">📲 Installer l'application</button>
+      <div class="btn-grid hero-btns">
+        <a id="profile-btn" class="button profile" href="#git-box" rel="noopener">🏅 Vérifier sur mon profil</a>
+        <button id="install-btn" class="secondary hidden" type="button">📲 Installer l'application</button>
+      </div>
     </header>
 
     <div class="col">
@@ -56,12 +85,17 @@
         <label class="toggle"><input type="checkbox" id="vibrate-toggle" checked /> 📳 Vibration</label>
         <button id="notif-btn" type="button" class="link">🔔 Activer les notifications</button>
       </div>
+      <div class="row reminder" id="reminder-row">
+        <label class="toggle"><input type="checkbox" id="reminder-toggle" /> ⏰ Rappel quotidien à</label>
+        <input type="time" id="reminder-time" value="19:00" aria-label="Heure du rappel quotidien" />
+      </div>
+      <p class="small muted">Le rappel s'affiche si l'appli est ouverte ou en arrière-plan (installée, c'est le plus fiable).</p>
     </section>
 
     <!-- ===== Quêtes ===== -->
     <section class="card" id="quests-box">
       <div class="section-head">
-        <h2>🎯 Quêtes GitHub</h2>
+        <h2>🎯 Parcours des badges</h2>
         <span class="pill" id="quest-pct">0 %</span>
       </div>
       <div class="progress-thin"><div id="quest-fill"></div></div>
@@ -138,6 +172,7 @@
 
   <div id="toast" role="status" aria-live="polite"></div>
 
+  <script src="badges.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

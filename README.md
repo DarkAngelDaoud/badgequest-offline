@@ -6,6 +6,10 @@ Elle marche sur **PC et téléphone**, et peut s'installer comme une application
 
 ## ✨ Fonctionnalités
 
+- **Écran d'accueil** : tous les badges en un coup d'œil (grisé = à faire, coloré avec anneau de progression = en cours, brillant = obtenu), prochain objectif, chrono en cours et bouton **« Vérifier sur mon profil »** (page des achievements GitHub).
+- **Un logo par badge** : pictos SVG originaux (éclair, aileron, fusée, duo, planète, étoile, cœur), une couleur par badge et une petite animation quand tu le valides.
+- **Parcours pas à pas** : chaque étape se coche, et les **paliers** (Pull Shark 2/16/128/1024, Pair Extraordinaire, Galaxy Brain, Starstruck) s'affichent en médailles Base, Bronze, Argent et Or avec un compteur.
+- **Mode clair, sombre ou automatique**, et **rappel quotidien** par notification (appli ouverte ou en arrière-plan).
 - **Quêtes de badges GitHub** : Quickdraw, Pull Shark, YOLO, Pair Extraordinaire, Galaxy Brain, Starstruck, Public Sponsor, avec le « comment faire » de chacune et le pourcentage de complétion.
 - **Chrono** : sprints de 5 min (Quickdraw) et 3 min, pause, alerte à 1 minute, bip sonore, vibration sur téléphone et notification à la fin. Le chrono reste juste même si l'onglet passe en arrière-plan ou si la page est rechargée.
 - **XP, niveaux et série** : Novice → Apprenti → Contributeur → Collaborateur → Merger confirmé → Maître du Merge.
@@ -33,7 +37,8 @@ Ou publie-le gratuitement avec **GitHub Pages** (Settings > Pages > Branch `main
 
 ```
 index.html          interface
-style.css           thème sombre responsive (1 colonne sur mobile, 2 sur PC)
+style.css           thème coloré clair/sombre responsive (1 colonne sur mobile, 2 sur PC)
+badges.js           logos SVG des badges
 app.js              logique (quêtes, chrono, XP, Git, sauvegarde)
 manifest.json       description de l'application installable
 sw.js               service worker (cache hors ligne)
