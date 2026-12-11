@@ -18,7 +18,7 @@
   --green: #22c55e;
   --blue: #7cb7ff;
   --warning: #f5a524;
-  --danger: #f43f5e;
+  --danger: #fb7185;
   --btn-2: #1b2234;
   --btn-2-hover: #252e45;
   --shadow: 0 10px 30px #0006;
@@ -39,9 +39,9 @@
   --muted: #5f6880;
   --track: #e6e9f2;
   --accent-hover: #6d28d9;
-  --blue: #2563eb;
+  --blue: #1d4ed8;
   --warning: #b45309;
-  --danger: #e11d48;
+  --danger: #be123c;
   --btn-2: #eef1f7;
   --btn-2-hover: #e2e7f1;
   --shadow: 0 8px 24px #1a20401a;
@@ -59,9 +59,9 @@
     --muted: #5f6880;
     --track: #e6e9f2;
     --accent-hover: #6d28d9;
-    --blue: #2563eb;
+    --blue: #1d4ed8;
     --warning: #b45309;
-    --danger: #e11d48;
+    --danger: #be123c;
     --btn-2: #eef1f7;
     --btn-2-hover: #e2e7f1;
     --shadow: 0 8px 24px #1a20401a;
@@ -350,9 +350,31 @@ button, .button {
 }
 button:hover, .button:hover { filter: brightness(1.1); }
 button:active, .button:active { transform: scale(0.98); }
-button:focus-visible, .button:focus-visible, input:focus-visible, pre:focus-visible {
-  outline: 2px solid var(--blue);
+button:focus-visible, .button:focus-visible, input:focus-visible, pre:focus-visible,
+a:focus-visible, summary:focus-visible, label.button:focus-within, [tabindex]:focus-visible {
+  outline: 3px solid var(--blue);
   outline-offset: 2px;
+}
+
+/* ----- Accessibilité ----- */
+.site-footer { max-width: 1120px; margin: 14px auto 0; }
+main:focus, #timer-box:focus { outline: none; }
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 100;
+  background: var(--accent);
+  color: #fff;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.skip-link:focus { top: 12px; }
+@media (forced-colors: active) {
+  .badge-logo, .xp-track, .progress-thin, .goal-bar { forced-color-adjust: auto; border: 1px solid CanvasText; }
+  button, .button { border: 1px solid ButtonText; }
 }
 
 button.secondary, .button.secondary {

@@ -22,10 +22,12 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="container">
+  <a class="skip-link" href="#main">Aller au contenu principal</a>
+  <a class="skip-link" href="#timer-box">Aller au chrono</a>
+  <main class="container" id="main" tabindex="-1">
 
     <!-- ===== Accueil : badges, niveau, prochain objectif ===== -->
-    <header class="card" id="hero">
+    <section class="card" id="hero" aria-label="Accueil et progression">
       <div class="hero-top">
         <div class="brand">
           <img src="icons/icon-192.png" alt="" class="brand-logo" width="44" height="44" />
@@ -48,8 +50,8 @@
         <h2>🏅 Mes badges</h2>
         <span class="small muted" id="shelf-count">0 / 7 obtenus</span>
       </div>
-      <div class="shelf" id="badge-shelf"></div>
-      <p class="legend small muted"><span class="dot todo"></span>à faire <span class="dot progress"></span>en cours <span class="dot done"></span>obtenu</p>
+      <div class="shelf" id="badge-shelf" role="group" aria-label="Mes badges"></div>
+      <p class="legend small muted" aria-hidden="true"><span class="dot todo"></span>à faire <span class="dot progress"></span>en cours <span class="dot done"></span>obtenu</p>
 
       <div class="home-grid">
         <div class="next-goal" id="next-goal"></div>
@@ -102,14 +104,14 @@
         <button id="share-btn" type="button" class="secondary">📤 Partager ma progression</button>
         <button id="install-btn" class="secondary hidden" type="button">📲 Installer l'application</button>
       </div>
-    </header>
+    </section>
 
     <div class="col">
     <!-- ===== Chrono ===== -->
-    <section class="card" id="timer-box">
-      <h2>⏱️ Chrono de quête</h2>
+    <section class="card" id="timer-box" aria-labelledby="timer-title" tabindex="-1">
+      <h2 id="timer-title">⏱️ Chrono de quête</h2>
       <p class="small muted">Lance le sprint 5 min <strong>au moment où tu ouvres</strong> l'issue ou la PR sur GitHub, puis ferme-la avant la fin. Bip et vibration à 1 minute, à chaque seconde des 5 dernières, puis une alarme à la fin.</p>
-      <div id="countdown" aria-live="off">05:00</div>
+      <div id="countdown" role="timer" aria-live="off" aria-describedby="timer-label">05:00</div>
       <p id="timer-label" class="small muted center">Prêt</p>
       <div class="btn-grid">
         <button id="start-5-btn" type="button">⚡ Sprint 5 min (Quickdraw)</button>
@@ -134,12 +136,12 @@
     </section>
 
     <!-- ===== Quêtes ===== -->
-    <section class="card" id="quests-box">
+    <section class="card" id="quests-box" aria-labelledby="quests-title">
       <div class="section-head">
-        <h2>🎯 Parcours des badges</h2>
+        <h2 id="quests-title">🎯 Parcours des badges</h2>
         <span class="pill" id="quest-pct">0 %</span>
       </div>
-      <div class="progress-thin"><div id="quest-fill"></div></div>
+      <div class="progress-thin" aria-hidden="true"><div id="quest-fill"></div></div>
       <ul id="quest-list"></ul>
     </section>
 
@@ -165,8 +167,8 @@
     </section>
 
     <!-- ===== Générateur de commandes Git ===== -->
-    <section class="card" id="git-box">
-      <h2>🧰 Générateur de commandes Git</h2>
+    <section class="card" id="git-box" aria-labelledby="git-title">
+      <h2 id="git-title">🧰 Générateur de commandes Git</h2>
       <div class="form-grid">
         <label>Pseudo GitHub
           <input id="gh-user" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ex. DarkAngelDaoud" />
@@ -192,42 +194,43 @@
         <button type="button" class="secondary" data-cmd="sync">4. Après merge</button>
         <button type="button" class="secondary" data-cmd="check">5. Vérifier l'e-mail</button>
       </div>
-      <p id="cmd-hint" class="small muted">Choisis une commande ci-dessus.</p>
-      <pre id="git-output" tabindex="0">// La commande apparaîtra ici</pre>
+      <p id="cmd-hint" class="small muted" aria-live="polite">Choisis une commande ci-dessus.</p>
+      <pre id="git-output" tabindex="0" aria-label="Commande Git générée">// La commande apparaîtra ici</pre>
       <button id="copy-cmd-btn" type="button" class="full">📋 Copier la commande</button>
     </section>
 
     <!-- ===== Journal ===== -->
-    <section class="card" id="log-box">
+    <section class="card" id="log-box" aria-labelledby="log-title">
       <div class="section-head">
-        <h2>📓 Journal de bord</h2>
+        <h2 id="log-title">📓 Journal de bord</h2>
         <button id="clear-log-btn" type="button" class="link">Vider</button>
       </div>
       <form id="log-form" class="log-form">
-        <input id="log-input" type="text" maxlength="200" placeholder="Note rapide (ex. PR #2 fusionnée)" />
+        <input id="log-input" type="text" maxlength="200" placeholder="Note rapide (ex. PR #2 fusionnée)" aria-label="Nouvelle note du journal" />
         <button type="submit">Ajouter</button>
       </form>
       <ul id="log-list"></ul>
     </section>
 
     <!-- ===== Sauvegarde ===== -->
-    <section class="card" id="save-box">
-      <h2>💾 Sauvegarde</h2>
+    <section class="card" id="save-box" aria-labelledby="save-title">
+      <h2 id="save-title">💾 Sauvegarde</h2>
       <p class="small muted">Ta progression reste sur cet appareil. Exporte-la pour la garder ou la transférer du PC au téléphone.</p>
       <div class="btn-grid">
         <button id="export-btn" type="button">⬇️ Exporter (JSON)</button>
-        <label class="button secondary" for="import-file">⬆️ Importer (JSON)</label>
-        <input id="import-file" type="file" accept="application/json,.json" class="hidden" />
+        <label class="button secondary" for="import-file">⬆️ Importer (JSON)<input id="import-file" type="file" accept="application/json,.json" class="sr-only" /></label>
         <button id="reset-all-btn" type="button" class="danger">🗑️ Tout réinitialiser</button>
       </div>
     </section>
 
     </div>
 
-    <footer class="small muted center">
-      BadgeQuest Offline • fonctionne sans connexion • aucune donnée envoyée
-    </footer>
-  </div>
+  </main>
+  <footer class="small muted center site-footer">
+    BadgeQuest Offline • fonctionne sans connexion • aucune donnée envoyée
+  </footer>
+  <!-- Annonces pour les lecteurs d'écran (chrono) -->
+  <div id="sr-announce" class="sr-only" role="status" aria-live="assertive" aria-atomic="true"></div>
 
   <dialog id="share-dialog" class="share-dialog" aria-labelledby="share-title">
     <h2 id="share-title">📤 Partager ma progression</h2>
