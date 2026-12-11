@@ -1,0 +1,314 @@
+/* BadgeQuest Offline — traduction anglaise.
+   Les textes du code et de la page sont écrits en français : ce fichier donne leur version anglaise.
+   Pour corriger ou ajouter une traduction : la clé (à gauche) est le texte français exact,
+   la valeur (à droite) est le texte anglais. Les {mots} entre accolades sont remplacés automatiquement. */
+"use strict";
+
+const I18N_EN = {
+  " (en pause)": " (paused)",
+  " (pour {user})": " (for {user})",
+  " Réessaie après {time}.": " Try again after {time}.",
+  " Réessaie dans quelques minutes.": " Try again in a few minutes.",
+  " pour {user}": " for {user}",
+  "+{xp} XP • {title} débloqué !": "+{xp} XP • {title} unlocked!",
+  ", palier {tier}": ", {tier} tier",
+  "// La commande apparaîtra ici": "// The command will appear here",
+  "0. Config identité": "0. Identity setup",
+  "1. Premier push": "1. First push",
+  "2. Branche + PR": "2. Branch + PR",
+  "3. Commit co-auteur": "3. Co-author commit",
+  "4. Après merge": "4. After merge",
+  "5. Vérifier l'e-mail": "5. Check e-mail",
+  "Accueil et progression": "Home and progress",
+  "Active le bip ou la vibration pour tester.": "Turn on the beep or vibration to test.",
+  "Afficher moins": "Show less",
+  "Afficher plus": "Show more",
+  "Afficher plus ({n})": "Show more ({n})",
+  "Ajouter": "Add",
+  "Ajouter 1 ({title})": "Add 1 ({title})",
+  "Aller au chrono": "Skip to timer",
+  "Aller au contenu principal": "Skip to main content",
+  "Apprenti": "Apprentice",
+  "Après avoir fusionné la PR sur GitHub : récupère main et supprime la branche locale.": "After merging the PR on GitHub: pull main and delete the local branch.",
+  "Argent": "Silver",
+  "Aucun chrono en cours": "No timer running",
+  "Aucune PR fusionnée trouvée pour ce pseudo.": "No merged PR found for this username.",
+  "Autorise les notifications dans les réglages du navigateur.": "Allow notifications in your browser settings.",
+  "Badge absent ? L'e-mail affiché doit apparaître dans github.com/settings/emails.": "Badge missing? The e-mail shown must appear in github.com/settings/emails.",
+  "Badge {title} obtenu": "{title} badge earned",
+  "BadgeQuest Offline • fonctionne sans connexion • aucune donnée envoyée": "BadgeQuest Offline • works offline • no data sent",
+  "Base": "Base",
+  "Besoin d'autres personnes": "Needs other people",
+  "Ce fichier n'est pas une sauvegarde BadgeQuest valide.": "This file is not a valid BadgeQuest backup.",
+  "Cette image est créée sur ton appareil. Rien n'est envoyé tant que tu ne la partages pas.": "This image is created on your device. Nothing is sent until you share it.",
+  "Changer de thème": "Change theme",
+  "Choisis d'abord une commande.": "Pick a command first.",
+  "Choisis une commande ci-dessus.": "Pick a command above.",
+  "Chrono": "Timer",
+  "Chrono en pause, {time} restantes.": "Timer paused, {time} left.",
+  "Chrono relancé.": "Timer resumed.",
+  "Clique sur « 🔄 Synchroniser » pour voir tes dernières PR fusionnées.": "Click “🔄 Sync” to see your latest merged PRs.",
+  "Co-auteur (e-mail lié à son compte GitHub)": "Co-author (e-mail linked to their GitHub account)",
+  "Co-auteur (nom)": "Co-author (name)",
+  "Collaborateur": "Collaborator",
+  "Commande Git générée": "Generated Git command",
+  "Contributeur": "Contributor",
+  "Copie bloquée : le texte est sélectionné, fais Ctrl+C (ou Copier).": "Copy blocked: the text is selected, press Ctrl+C (or Copy).",
+  "Copie impossible ici.": "Copy not possible here.",
+  "Crée d'abord le dépôt PUBLIC vide sur github.com/new (sans README), puis lance ces commandes dans le dossier du projet.": "First create the empty PUBLIC repository on github.com/new (no README), then run these commands in the project folder.",
+  "Dernière synchro : {date} à {time}": "Last sync: {date} at {time}",
+  "En cours": "In progress",
+  "Faisable seul": "Doable alone",
+  "Fait aujourd'hui ✓": "Done today ✓",
+  "Fermer": "Close",
+  "Fichier trop gros pour une sauvegarde.": "File too big to be a backup.",
+  "GitHub a répondu une erreur ({status}).": "GitHub returned an error ({status}).",
+  "GitHub limite le nombre de synchros.": "GitHub limits how often you can sync.",
+  "Heure du rappel quotidien": "Daily reminder time",
+  "Hors ligne : la synchro reprendra avec Internet.": "Offline: sync will resume once you're online.",
+  "Image de ta progression : niveau, badges obtenus et chiffres clés": "Image of your progress: level, earned badges and key numbers",
+  "Impossible de créer l'image sur ce navigateur.": "Couldn't create the image in this browser.",
+  "Jamais synchronisé": "Never synced",
+  "La synchro a échoué. Réessaie plus tard.": "Sync failed. Try again later.",
+  "Lance le sprint 5 min": "Start the 5-min sprint",
+  "Le rappel s'affiche si l'appli est ouverte ou en arrière-plan (installée, c'est le plus fiable).": "The reminder shows if the app is open or in the background (installed is most reliable).",
+  "Lecture de tes données publiques, sans mot de passe. C'est une estimation : c'est GitHub qui attribue les badges, parfois avec un délai. YOLO et Galaxy Brain restent à cocher toi-même.": "Reads your public data, no password needed. It's an estimate: GitHub awards the badges, sometimes with a delay. YOLO and Galaxy Brain must be ticked by yourself.",
+  "Lecture du fichier impossible.": "Could not read the file.",
+  "Les notifications fonctionnent.": "Notifications work.",
+  "Ma progression GitHub": "My GitHub progress",
+  "Ma progression sur les badges GitHub : {a}/{b} badges 🏅 avec BadgeQuest {url}": "My GitHub badge progress: {a}/{b} badges 🏅 with BadgeQuest {url}",
+  "Maître du Merge": "Merge master",
+  "Merger confirmé": "Seasoned merger",
+  "Mes badges": "My badges",
+  "Mes pull requests": "My pull requests",
+  "Modifie au moins un fichier avant le commit. Ensuite, ouvre le lien de comparaison pour créer la PR.": "Change at least one file before committing. Then open the compare link to create the PR.",
+  "Niveau {level} • {xp} XP • Série : {streak} {days}": "Level {level} • {xp} XP • Streak: {streak} {days}",
+  "Nom de branche": "Branch name",
+  "Nom du dépôt": "Repository name",
+  "Note rapide (ex. PR #2 fusionnée)": "Quick note (e.g. PR #2 merged)",
+  "Nouvelle note du journal": "New log note",
+  "Novice": "Novice",
+  "Objectif du jour": "Daily goal",
+  "Objectif du jour : {text}": "Daily goal: {text}",
+  "Obtenu": "Earned",
+  "Or": "Gold",
+  "Ouvre la PR :": "Open the PR:",
+  "PR fusionnées": "merged PRs",
+  "PR fusionnées par semaine": "Merged PRs per week",
+  "Palier {tier} atteint : {n} {unit}.": "{tier} tier reached: {n} {unit}.",
+  "Palier {tier} atteint d'après GitHub.": "{tier} tier reached according to GitHub.",
+  "Parcours pas à pas": "Step-by-step guide",
+  "Pas de connexion à GitHub. Tes derniers chiffres sont gardés.": "No connection to GitHub. Your latest numbers are kept.",
+  "Passe voir ta progression.": "Come check your progress.",
+  "Payant": "Paid",
+  "Plus qu'une minute.": "One minute left.",
+  "Prochain objectif": "Next goal",
+  "Prochain objectif : {title}. {text}": "Next goal: {title}. {text}",
+  "Progression remise à zéro.": "Progress reset.",
+  "Progression vers le niveau suivant": "Progress to next level",
+  "Prénom Nom": "First Last",
+  "Prénom Nom (avec son accord)": "First Last (with their consent)",
+  "Prêt": "Ready",
+  "Pseudo GitHub": "GitHub username",
+  "Pseudo GitHub introuvable. Vérifie l'orthographe.": "GitHub username not found. Check the spelling.",
+  "Quickdraw": "Quickdraw",
+  "Quickdraw repéré": "Quickdraw spotted",
+  "Renseigne d'abord ton pseudo GitHub.": "Enter your GitHub username first.",
+  "Retirer 1 ({title})": "Remove 1 ({title})",
+  "Rien pour l'instant. Chaque quête, sprint et note s'affiche ici.": "Nothing yet. Every quest, sprint and note shows up here.",
+  "Semaine du": "Week of",
+  "Semaine du {a} au {b} : {n} PR fusionnée": "Week of {a} to {b}: {n} merged PR",
+  "Semaine du {a} au {b} : {n} PR fusionnées": "Week of {a} to {b}: {n} merged PRs",
+  "Seulement avec l'accord du co-auteur. Son e-mail doit être lié à son compte GitHub.": "Only with the co-author's consent. Their e-mail must be linked to their GitHub account.",
+  "Sprint 3 min": "3-min sprint",
+  "Sprint Quickdraw 5 min": "Quickdraw sprint 5 min",
+  "Synchro déjà faite il y a moins d'une minute.": "Already synced less than a minute ago.",
+  "Ta progression reste sur cet appareil. Exporte-la pour la garder ou la transférer du PC au téléphone.": "Your progress stays on this device. Export it to keep it or move it from PC to phone.",
+  "Temps écoulé. {label} terminé.": "Time's up. {label} finished.",
+  "Test : {list}": "Test: {list}",
+  "Thème automatique": "Automatic theme",
+  "Thème clair": "Light theme",
+  "Thème sombre": "Dark theme",
+  "Tout est débloqué 🎉": "Everything unlocked 🎉",
+  "Toutes les étapes de {title} sont faites : coche « Obtenu » dès que le badge apparaît.": "All {title} steps are done: tick “Earned” as soon as the badge shows up.",
+  "Tu as tous les badges et tous les paliers suivis ici.": "You have every badge and every tier tracked here.",
+  "Vider": "Clear",
+  "Voir le chrono": "Show timer",
+  "Voir le parcours": "See the guide",
+  "Vérifie qu'il apparaît bien sur ton profil GitHub.": "Check that it shows up on your GitHub profile.",
+  "au moment où tu ouvres": "the moment you open",
+  "badges": "badges",
+  "commits co-écrits": "co-authored commits",
+  "complétion": "completion",
+  "email@exemple.com": "email@example.com",
+  "en cours": "in progress",
+  "ex. DarkAngelDaoud": "e.g. DarkAngelDaoud",
+  "feat: amélioration du chrono": "feat: improve the timer",
+  "feat: amélioration écrite à deux": "feat: improvement written as a pair",
+  "feat: première version de BadgeQuest Offline": "feat: first version of BadgeQuest Offline",
+  "jour": "day",
+  "jours": "days",
+  "jours de série": "day streak",
+  "l'issue ou la PR sur GitHub, puis ferme-la avant la fin. Bip et vibration à 1 minute, à chaque seconde des 5 dernières, puis une alarme à la fin.": "the issue or PR on GitHub, then close it before the end. Beep and vibration at 1 minute, every second of the last 5, then an alarm at the end.",
+  "obtenu": "earned",
+  "sprints": "sprints",
+  "série": "streak",
+  "ta quête du jour": "today's quest",
+  "ton-email-verifie@exemple.com": "your-verified-email@example.com",
+  "vibration non prise en charge ici": "vibration not supported here",
+  "{a} / {b} XP avant le niveau {next}": "{a} / {b} XP to level {next}",
+  "{a} / {b} obtenus": "{a} / {b} earned",
+  "{a} cette semaine • {b} sur {w} semaines": "{a} this week • {b} over {w} weeks",
+  "{a}/{b} étapes": "{a}/{b} steps",
+  "{label} (cliquer pour changer)": "{label} (click to change)",
+  "{label} : c'est parti !": "{label}: go!",
+  "{label} : ferme l'issue ou la PR maintenant.": "{label}: close the issue or PR now.",
+  "{label} lancé. Fin prévue à {time}.": "{label} started. Ends at {time}.",
+  "{label} terminé": "{label} finished",
+  "{label} terminé. Vérifie que l'issue ou la PR est bien fermée.": "{label} finished. Make sure the issue or PR is closed.",
+  "{label}. Changer de thème": "{label}. Change theme",
+  "{label}{paused} • fin prévue à {time}": "{label}{paused} • ends at {time}",
+  "{name} • Niv. {level}": "{name} • Lv. {level}",
+  "{n} PR fusionnée au total": "{n} merged PR in total",
+  "{n} PR fusionnées au total": "{n} merged PRs in total",
+  "{repo} #{n} • fusionnée le ": "{repo} #{n} • merged on ",
+  "{unit} • palier Or atteint 🏆": "{unit} • Gold tier reached 🏆",
+  "{unit} • {tier} à {n}": "{unit} • {tier} at {n}",
+  "À faire": "To do",
+  "À faire une seule fois par ordinateur. Mets l'e-mail vérifié de ton compte GitHub (ou ton adresse noreply, visible dans Settings > Emails).": "Do this once per computer. Use the verified e-mail of your GitHub account (or your noreply address, shown in Settings > Emails).",
+  "à faire": "to do",
+  "étoiles max": "max stars",
+  "étoiles max ({repo})": "max stars ({repo})",
+  "… fais ta modification, puis :": "… make your change, then:",
+  "… faites la modification ensemble, puis :": "… make the change together, then:",
+  "↩️ Badge « {title} » décoché": "↩️ “{title}” badge unchecked",
+  "↺ Réinitialiser": "↺ Reset",
+  "⏰ Rappel chaque jour à {time}": "⏰ Reminder every day at {time}",
+  "⏰ Rappel quotidien à": "⏰ Daily reminder at",
+  "⏰ Temps écoulé": "⏰ Time's up",
+  "⏰ Temps écoulé !": "⏰ Time's up!",
+  "⏱️ Chrono de quête": "⏱️ Quest timer",
+  "⏱️ {label} lancé à {start} (fin {end})": "⏱️ {label} started at {start} (ends {end})",
+  "⏳ Synchronisation…": "⏳ Syncing…",
+  "⏸️ Pause": "⏸️ Pause",
+  "▶️ Reprendre": "▶️ Resume",
+  "⚠️ Appuie encore pour confirmer": "⚠️ Press again to confirm",
+  "⚠️ Plus qu'une minute": "⚠️ One minute left",
+  "⚠️ Plus qu'une minute !": "⚠️ One minute left!",
+  "⚠️ Renseigne le nom et l'e-mail du co-auteur. ": "⚠️ Enter the co-author's name and e-mail. ",
+  "⚠️ Renseigne ton pseudo GitHub. ": "⚠️ Enter your GitHub username. ",
+  "⚡ Sprint 5 min": "⚡ 5-min sprint",
+  "⚡ Sprint 5 min (Quickdraw)": "⚡ 5-min sprint (Quickdraw)",
+  "✅ Badge « {title} » obtenu (+{xp} XP)": "✅ “{title}” badge earned (+{xp} XP)",
+  "✓ C'est fait": "✓ Done",
+  "✓ C'est fait (+{xp} XP)": "✓ Done (+{xp} XP)",
+  "⬆️ Importer (JSON)": "⬆️ Import (JSON)",
+  "⬇️ Exporter (JSON)": "⬇️ Export (JSON)",
+  "⬇️ Télécharger l'image": "⬇️ Download the image",
+  "🎉 Niveau {level} : {name} !": "🎉 Level {level}: {name}!",
+  "🎯 C'est l'heure de ta quête GitHub": "🎯 Time for your GitHub quest",
+  "🎯 Objectif du jour réussi ! +{xp} XP": "🎯 Daily goal done! +{xp} XP",
+  "🎯 Objectif du jour réussi : {text} (+{xp} XP)": "🎯 Daily goal done: {text} (+{xp} XP)",
+  "🎯 Parcours des badges": "🎯 Badge guide",
+  "🎯 Rappel : {what}": "🎯 Reminder: {what}",
+  "🏁 {label} terminé à {time} (+{xp} XP)": "🏁 {label} finished at {time} (+{xp} XP)",
+  "🏅 Mes badges": "🏅 My badges",
+  "🏅 Vérifier sur mon profil": "🏅 Check on my profile",
+  "🏅 {title} : palier {tier} atteint (+{xp} XP)": "🏅 {title}: {tier} tier reached (+{xp} XP)",
+  "🏅 {title} débloqué": "🏅 {title} unlocked",
+  "💡 Garder l'écran allumé pendant le chrono": "💡 Keep the screen on during the timer",
+  "💡 Tu as des PR fusionnées : si l'une l'a été sans revue, coche YOLO.": "💡 You have merged PRs: if one was merged without review, tick YOLO.",
+  "💾 Progression exportée": "💾 Progress exported",
+  "💾 Sauvegarde": "💾 Backup",
+  "💾 Sauvegarde téléchargée": "💾 Backup downloaded",
+  "📈 PR fusionnées par semaine": "📈 Merged PRs per week",
+  "📋 Commande copiée !": "📋 Command copied!",
+  "📋 Copier la commande": "📋 Copy the command",
+  "📋 Copier le texte": "📋 Copy the text",
+  "📋 Texte copié, colle-le avec l'image !": "📋 Text copied, paste it with the image!",
+  "📓 Journal de bord": "📓 Log book",
+  "📤 Partager": "📤 Share",
+  "📤 Partager ma progression": "📤 Share my progress",
+  "📤 Progression partagée": "📤 Progress shared",
+  "📥 Progression importée": "📥 Progress imported",
+  "📥 Progression restaurée !": "📥 Progress restored!",
+  "📲 Installer l'application": "📲 Install the app",
+  "📳 Vibration": "📳 Vibration",
+  "📳 vibration": "📳 vibration",
+  "🔀 Autre mission": "🔀 Another mission",
+  "🔀 Nouvelle mission pour aujourd'hui": "🔀 New mission for today",
+  "🔄 Synchro GitHub : {n} PR fusionnées, ⭐ {stars} max": "🔄 GitHub sync: {n} merged PRs, ⭐ {stars} max",
+  "🔄 Synchroniser": "🔄 Sync",
+  "🔄 Synchronisé avec GitHub": "🔄 Synced with GitHub",
+  "🔇 son indisponible": "🔇 sound unavailable",
+  "🔈 Tester le son et la vibration": "🔈 Test sound and vibration",
+  "🔊 Bip sonore": "🔊 Beep",
+  "🔊 son": "🔊 sound",
+  "🔔 Activer les notifications": "🔔 Turn on notifications",
+  "🔔 Notifications actives": "🔔 Notifications on",
+  "🔕 Notifications bloquées": "🔕 Notifications blocked",
+  "🔗 Lié à GitHub": "🔗 Linked to GitHub",
+  "🔥 Série de {n} jours !": "🔥 {n}-day streak!",
+  "🖼️ Image téléchargée": "🖼️ Image downloaded",
+  "🗂️ Mes pull requests": "🗂️ My pull requests",
+  "🗑️ Tout réinitialiser": "🗑️ Reset everything",
+  "🧰 Générateur de commandes Git": "🧰 Git command generator"
+};
+
+let LANG = "fr";
+
+/* Langue du navigateur : français si l'appareil est en français, anglais sinon. */
+function detectLang() {
+  const langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "fr"];
+  return String(langs[0] || "fr").toLowerCase().startsWith("fr") ? "fr" : "en";
+}
+
+/* Traduit un texte français : T("Bonjour {nom}", { nom: "Ana" }). */
+function T(fr, params) {
+  let out = LANG === "en" && Object.prototype.hasOwnProperty.call(I18N_EN, fr) ? I18N_EN[fr] : fr;
+  if (params) out = out.replace(/\{(\w+)\}/g, (m, k) => (params[k] != null ? String(params[k]) : m));
+  return out;
+}
+
+/* Textes fixes de la page : on garde le texte français d'origine pour pouvoir revenir en arrière. */
+const I18N_ATTRS = ["placeholder", "aria-label", "title", "alt"];
+const i18nOriginal = new WeakMap();
+const i18nAttrOriginal = new WeakMap();
+
+function translateText(fr) {
+  const core = fr.replace(/\s+/g, " ").trim();
+  if (!core) return fr;
+  const tr = T(core);
+  if (tr === core) return fr;
+  const lead = fr.match(/^\s*/)[0] ? " " : "";
+  const trail = fr.match(/\s*$/)[0] ? " " : "";
+  return lead + tr + trail;
+}
+
+function translateDom(root = document.body) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => (n.parentElement && n.parentElement.closest("script, style, [data-no-i18n]") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)
+  });
+  let node;
+  while ((node = walker.nextNode())) {
+    if (!i18nOriginal.has(node)) i18nOriginal.set(node, node.nodeValue);
+    const next = translateText(i18nOriginal.get(node));
+    if (node.nodeValue !== next) node.nodeValue = next;
+  }
+  root.querySelectorAll("[placeholder], [aria-label], [title], [alt]").forEach((el) => {
+    if (el.closest("[data-no-i18n]")) return;
+    let orig = i18nAttrOriginal.get(el);
+    if (!orig) { orig = {}; i18nAttrOriginal.set(el, orig); }
+    I18N_ATTRS.forEach((a) => {
+      if (!el.hasAttribute(a)) return;
+      if (!(a in orig)) orig[a] = el.getAttribute(a);
+      el.setAttribute(a, translateText(orig[a]));
+    });
+  });
+}
+
+function setLang(lang) {
+  LANG = lang === "en" ? "en" : "fr";
+  document.documentElement.lang = LANG;
+  translateDom();
+}

@@ -9,6 +9,8 @@ Petite application web **100 % hors ligne** (HTML, CSS et JavaScript pur, sans d
 
 Elle marche sur **PC et téléphone**, et peut s'installer comme une application (PWA).
 
+> 🇬🇧 **English:** BadgeQuest is also available in English. It picks your device language automatically, and the **FR / EN** button at the top switches anytime. A small offline web app (plain HTML/CSS/JS) to plan, time and track your GitHub contributions and unlock GitHub achievements: [open the app](https://darkangeldaoud.github.io/badgequest-offline/).
+
 ## ✨ Fonctionnalités
 
 - **Écran d'accueil** : tous les badges en un coup d'œil (grisé = à faire, coloré avec anneau de progression = en cours, brillant = obtenu), prochain objectif, chrono en cours et bouton **« Vérifier sur mon profil »** (page des achievements GitHub).
@@ -27,6 +29,7 @@ Elle marche sur **PC et téléphone**, et peut s'installer comme une application
 - **Journal de bord** horodaté.
 - **Export / import JSON** de la progression (pour la sauvegarder ou passer du PC au téléphone).
 - **Accessible** : liens d'évitement « Aller au contenu / au chrono », navigation complète au clavier avec contour de focus bien visible, chrono annoncé aux lecteurs d'écran (lancement, dernière minute, fin), contrastes vérifiés (WCAG AA) en clair et en sombre, mode « contraste élevé » de Windows et animations réduites respectés.
+- **Français ou anglais** : la langue de l'appareil est choisie automatiquement, et le bouton **FR / EN** en haut change de langue à tout moment (le choix est retenu).
 - **Aucune donnée envoyée** : tout reste dans le `localStorage` du navigateur.
 
 ## 🚀 Utilisation
@@ -52,6 +55,7 @@ Le site est publié automatiquement par GitHub Pages à chaque fusion sur `main`
 ```
 index.html          interface
 style.css           thème coloré clair/sombre responsive (1 colonne sur mobile, 2 sur PC)
+i18n.js             traduction anglaise (texte français → texte anglais)
 badges.js           logos SVG des badges
 app.js              logique (quêtes, chrono, XP, Git, sauvegarde)
 manifest.json       description de l'application installable

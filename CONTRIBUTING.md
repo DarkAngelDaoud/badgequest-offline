@@ -51,7 +51,7 @@ git commit -m "feat: nouvelle fonction" -m "Co-authored-by: Prénom Nom <email@e
 - **Hors ligne d'abord** : rien ne doit être envoyé sans que l'utilisateur le demande.
 - **Mobile et PC** : teste sur un petit écran (outils de développement du navigateur, mode téléphone).
 - **Accessible** : boutons avec un texte ou un `aria-label`, navigation au clavier possible.
-- Commentaires et textes de l'interface **en français** (la traduction anglaise se fait dans le fichier de traduction quand il existe).
+- Commentaires et textes de l'interface **en français**. Pour chaque nouveau texte affiché, ajoute sa version anglaise dans `i18n.js` (clé = texte français exact, valeur = texte anglais) et, dans le code, écris `T("ton texte")`.
 - Messages de commit au format `type: description` (`feat`, `fix`, `docs`, `style`, `test`).
 
 ## 🙏 Respect et honnêteté
