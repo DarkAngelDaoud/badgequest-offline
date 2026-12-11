@@ -187,6 +187,13 @@ test("Accessibilité : chaque bouton et champ a un nom", () => {
   equal(unnamed, [], "éléments sans nom");
 });
 
+test("Étoile : le bouton ouvre le dépôt et affiche le nombre d'étoiles", () => {
+  freshState();
+  assert($("star-btn").href.startsWith("https://github.com/DarkAngelDaoud/badgequest-offline"), "lien du bouton");
+  app("state.sync = { at: Date.now(), user: 'x', data: { mergedPrs: 0, prs: [], bestStars: 0, projectStars: 7 } }; renderSync();");
+  assert($("star-count").textContent.includes("7"), `compteur : ${$("star-count").textContent}`);
+});
+
 /* ---------- Lancement ---------- */
 async function run() {
   await loadApp();
