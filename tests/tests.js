@@ -1,0 +1,220 @@
+/* BadgeQuest Offline — tests automatiques.
+   Ouvre index.html?test dans un cadre, puis vérifie les fonctions principales.
+   À lancer dans le navigateur (tests.html) ou en ligne de commande (node tests/run.mjs). */
+"use strict";
+
+const results = [];
+const tests = [];
+const test = (name, fn) => tests.push({ name, fn });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function assert(cond, msg) { if (!cond) throw new Error(msg || "assertion fausse"); }
+function equal(a, b, msg) {
+  if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${msg || "valeurs différentes"} : attendu ${JSON.stringify(b)}, obtenu ${JSON.stringify(a)}`);
+}
+
+let w; // fenêtre de l'appli
+const app = (code) => w.eval(code); // accès aux constantes et fonctions de app.js
+const $ = (id) => w.document.getElementById(id);
+const pageErrors = [];
+
+function loadApp() {
+  return new Promise((resolve) => {
+    try { localStorage.removeItem("badgequest_test"); } catch (e) { /* ignoré */ }
+    const frame = document.getElementById("app");
+    frame.onload = () => {
+      w = frame.contentWindow;
+      w.addEventListener("error", (e) => pageErrors.push(e.message));
+      resolve();
+    };
+    frame.src = "index.html?test";
+  });
+}
+
+/* Remet l'appli à zéro entre deux tests. */
+function freshState() {
+  app("clearInterval(timerInterval); state = defaultState(); state.lang = 'fr'; saveState(); renderAll();");
+}
+
+/* ---------- Les tests ---------- */
+
+test("La page se charge sans erreur JavaScript", () => {
+  equal(pageErrors, [], "erreurs");
+  assert(app("typeof init") === "function", "app.js n'est pas chargé");
+});
+
+test("Les 7 badges s'affichent sur l'accueil", () => {
+  equal(w.document.querySelectorAll("#badge-shelf .shelf-item").length, 7, "nombre de badges");
+  equal(w.document.querySelectorAll("#quest-list .quest-item").length, 7, "nombre de quêtes");
+});
+
+test("Cocher un badge donne de l'XP et le note dans le journal", () => {
+  freshState();
+  const before = app("computeXp()");
+  app("toggleQuest(questById('quickdraw'), true)");
+  equal(app("computeXp()") - before, 120, "XP gagnée");
+  assert(app("isDone(questById('quickdraw'))"), "Quickdraw devrait être obtenu");
+  assert($("log-list").textContent.includes("Quickdraw"), "le journal devrait le mentionner");
+  app("toggleQuest(questById('quickdraw'), false)");
+  equal(app("computeXp()"), before, "XP après avoir décoché");
+});
+
+test("Paliers de Pull Shark (2, 16, 128, 1024)", () => {
+  freshState();
+  const tier = (n) => { app(`state.counts.pull_shark = ${n}`); return app("tierIndex(questById('pull_shark'))"); };
+  equal([tier(0), tier(1), tier(2), tier(15), tier(16), tier(128), tier(5000)], [0, 0, 1, 1, 2, 3, 4], "paliers");
+});
+
+test("Niveaux : 150 XP par niveau", () => {
+  freshState();
+  app("state.bonusXp = 310; renderStatus();");
+  assert($("status-bar").textContent.startsWith("Niveau 3"), `barre d'état : ${$("status-bar").textContent}`);
+});
+
+test("Une sauvegarde abîmée ne casse pas l'appli", () => {
+  const s = app("normalizeState({ completed: ['inconnu', 'yolo'], streak: 4, counts: { pull_shark: '7.9' }, theme: 'violet', lang: 'de' })");
+  equal(s.completed, ["yolo"], "badges inconnus retirés");
+  equal(s.streak.count, 4, "ancienne série reprise");
+  equal(s.counts.pull_shark, 7, "compteur arrondi");
+  equal(s.theme, "auto", "thème invalide");
+  equal(s.lang, null, "langue invalide");
+  equal(app("normalizeState(null).completed"), [], "sauvegarde vide");
+});
+
+test("Chrono : lancement, pause, reprise et remise à zéro", async () => {
+  freshState();
+  app("startCountdown(300, 'Sprint 3 min')");
+  assert(app("timerRunning()"), "le chrono devrait tourner");
+  app("togglePause()");
+  assert(!app("timerRunning()"), "le chrono devrait être en pause");
+  assert($("timer-label").textContent.includes("en pause"), "libellé de pause");
+  app("togglePause()");
+  assert(app("timerRunning()"), "le chrono devrait reprendre");
+  app("resetCountdown()");
+  equal(app("state.timer"), null, "chrono remis à zéro");
+});
+
+test("Chrono : la fin donne un sprint et de l'XP", async () => {
+  freshState();
+  app("startCountdown(1, 'Sprint 3 min')");
+  await sleep(1500);
+  equal(app("state.sprints"), 1, "sprints terminés");
+  equal(app("state.bonusXp"), 15, "XP du sprint");
+});
+
+test("Objectif du jour : même mission toute la journée, +20 XP une seule fois", () => {
+  freshState();
+  equal(app("dailyIndexFor('2026-12-11')"), app("dailyIndexFor('2026-12-11')"), "mission stable");
+  const xp = app("computeXp()");
+  app("completeDaily(); completeDaily();");
+  equal(app("computeXp()") - xp, 20, "XP de l'objectif du jour");
+  assert($("daily-done-btn").disabled, "bouton désactivé après validation");
+});
+
+test("Historique : seules les vraies PR GitHub sont gardées, plus récentes d'abord", () => {
+  const prs = app(`compactPrs([
+    { number: 1, title: "A", html_url: "https://github.com/u/r/pull/1", repository_url: "https://api.github.com/repos/u/r", pull_request: { merged_at: "2026-12-01T10:00:00Z" } },
+    { number: 2, title: "B", html_url: "javascript:alert(1)", repository_url: "https://api.github.com/repos/u/r", pull_request: { merged_at: "2026-12-02T10:00:00Z" } },
+    { number: 3, title: "C", html_url: "https://github.com/u/r/pull/3", repository_url: "https://api.github.com/repos/u/r", pull_request: { merged_at: "2026-12-05T10:00:00Z" } }
+  ])`);
+  equal(prs.map((p) => p.n), [3, 1], "PR gardées");
+  equal(prs[0].repo, "u/r", "dépôt");
+});
+
+test("Graphique : PR comptées par semaine (lundi → dimanche)", () => {
+  const counts = app(`weeklyCounts([
+    { at: "2026-12-07T09:00:00" }, { at: "2026-12-13T20:00:00" }, { at: "2026-12-14T08:00:00" }, { at: "2026-10-01T08:00:00" }
+  ], new Date("2026-12-16T12:00:00")).map((x) => x.count)`);
+  equal(counts.length, 8, "8 semaines");
+  equal(counts.slice(-2), [2, 1], "deux dernières semaines");
+  equal(counts.reduce((a, b) => a + b, 0), 3, "PR trop anciennes ignorées");
+});
+
+test("Générateur Git : le pseudo et le dépôt sont insérés", () => {
+  freshState();
+  app("state.user = 'Ana'; state.repo = 'mon-depot'; currentCmdKey = 'branch'; renderCommand();");
+  assert($("git-output").textContent.includes("github.com/Ana/mon-depot/compare"), "lien de PR");
+  app("state.user = 'a\"b`c'; renderCommand();");
+  assert(!/["`]b/.test($("git-output").textContent.split("compare")[0].slice(-30)), "caractères dangereux retirés");
+});
+
+test("Anglais : le bouton FR / EN change toute la page", () => {
+  freshState();
+  $("lang-btn").click();
+  equal(w.document.documentElement.lang, "en", "langue de la page");
+  assert($("status-bar").textContent.startsWith("Level"), `barre d'état : ${$("status-bar").textContent}`);
+  assert(w.document.querySelector("#timer-box h2").textContent.includes("Quest timer"), "titre du chrono");
+  $("lang-btn").click();
+  equal(w.document.documentElement.lang, "fr", "retour au français");
+  assert(w.document.querySelector("#timer-box h2").textContent.includes("Chrono de quête"), "titre du chrono en français");
+});
+
+test("Anglais : chaque texte du code a sa traduction", async () => {
+  const src = await (await fetch("app.js", { cache: "no-store" })).text();
+  const dict = app("I18N_EN");
+  const keys = [...src.matchAll(/\bT\("((?:[^"\\]|\\.)*)"/g)].map((m) => JSON.parse(`"${m[1]}"`));
+  assert(keys.length > 100, `trop peu de textes trouvés (${keys.length})`);
+  const missing = [...new Set(keys)].filter((k) => !(k in dict));
+  equal(missing, [], "textes sans traduction");
+  const quests = app("QUESTS.filter((q) => !q.en || !q.en.desc || q.en.steps.length !== q.steps.length).map((q) => q.id)");
+  equal(quests, [], "quêtes sans traduction complète");
+  equal(app("DAILY_MISSIONS.filter((m) => !m.en).length"), 0, "missions sans traduction");
+});
+
+test("Partage : l'image 1080×1080 se dessine", async () => {
+  freshState();
+  const canvas = await app("drawShareCard()");
+  equal([canvas.width, canvas.height], [1080, 1080], "taille de l'image");
+});
+
+test("Hors ligne : le service worker met en cache tous les fichiers de la page", async () => {
+  const sw = await (await fetch("sw.js", { cache: "no-store" })).text();
+  const html = await (await fetch("index.html", { cache: "no-store" })).text();
+  const used = [...html.matchAll(/(?:src|href)="([^":#?]+\.(?:js|css|json|png))"/g)].map((m) => m[1]).filter((f) => !f.startsWith("tests"));
+  const missing = [...new Set(used)].filter((f) => !sw.includes(`"./${f}"`));
+  equal(missing, [], "fichiers absents du cache");
+  assert(/const CACHE = "badgequest-v\d+"/.test(sw), "version du cache");
+});
+
+test("Accessibilité : chaque bouton et champ a un nom", () => {
+  const unnamed = [...w.document.querySelectorAll("button, input, select, textarea, a[href]")]
+    .filter((el) => !el.closest(".hidden") && el.type !== "hidden")
+    .filter((el) => {
+      const label = el.getAttribute("aria-label") || el.textContent.trim() || (el.labels && el.labels.length && el.labels[0].textContent.trim()) || el.getAttribute("title");
+      return !label;
+    })
+    .map((el) => el.id || el.outerHTML.slice(0, 60));
+  equal(unnamed, [], "éléments sans nom");
+});
+
+/* ---------- Lancement ---------- */
+async function run() {
+  await loadApp();
+  await sleep(300);
+  const list = document.getElementById("results");
+  for (const t of tests) {
+    const li = document.createElement("li");
+    try {
+      await t.fn();
+      li.className = "pass";
+      li.textContent = `✅ ${t.name}`;
+      results.push({ name: t.name, ok: true });
+    } catch (e) {
+      li.className = "fail";
+      li.textContent = `❌ ${t.name}`;
+      const small = document.createElement("small");
+      small.textContent = e && e.message ? e.message : String(e);
+      li.appendChild(small);
+      results.push({ name: t.name, ok: false, error: small.textContent });
+    }
+    list.appendChild(li);
+  }
+  try { freshState(); localStorage.removeItem("badgequest_test"); } catch (e) { /* ignoré */ }
+  const failed = results.filter((r) => !r.ok).length;
+  const summary = document.getElementById("summary");
+  summary.className = failed ? "ko" : "ok";
+  summary.textContent = failed ? `❌ ${failed} test(s) en échec sur ${results.length}` : `✅ ${results.length} tests réussis`;
+  window.TEST_RESULTS = results;
+}
+
+run();
