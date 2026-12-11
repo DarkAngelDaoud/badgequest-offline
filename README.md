@@ -50,6 +50,12 @@ python -m http.server 8000
 
 Le site est publié automatiquement par GitHub Pages à chaque fusion sur `main` (Settings > Pages > Branch `main` / root). Le fichier `.nojekyll` demande à GitHub de servir les fichiers tels quels, sans passer par Jekyll : la mise en ligne est plus rapide et aucun fichier n'est ignoré.
 
+## 🧪 Tests automatiques
+
+- **Dans le navigateur** : ouvre `tests.html` (en ligne : https://darkangeldaoud.github.io/badgequest-offline/tests.html). La page ouvre l'appli en mode test, sans toucher à ta vraie progression, et affiche ✅ ou ❌ pour chaque vérification (badges, XP, paliers, chrono, objectif du jour, historique, graphique, traduction, partage, cache hors ligne, accessibilité).
+- **Sur GitHub** : les mêmes tests tournent tout seuls à chaque pull request (onglet *Actions*, coche verte ✅ sur la PR).
+- **En ligne de commande** : `npm i --no-save playwright && npx playwright install chromium && node tests/run.mjs`
+
 ## 📁 Structure
 
 ```
@@ -63,6 +69,7 @@ sw.js               service worker (cache hors ligne)
 icons/              icônes de l'application
 BADGES.md           guide pas à pas des badges + dépannage
 ANDROID.md          transformer l'appli en application Android
+tests.html          page de tests automatiques (+ tests/)
 CONTRIBUTING.md     comment proposer une amélioration
 ```
 

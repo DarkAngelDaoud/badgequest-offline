@@ -1,7 +1,9 @@
 /* BadgeQuest Offline — HTML/CSS/JS pur, sauvegarde locale (localStorage). */
 "use strict";
 
-const STORAGE_KEY = "badgequest_offline_v1";
+/* Mode test (tests.html ouvre index.html?test) : sauvegarde séparée, pas de réseau ni de service worker. */
+const TEST_MODE = /[?&]test\b/.test(location.search);
+const STORAGE_KEY = TEST_MODE ? "badgequest_test" : "badgequest_offline_v1";
 const SAVE_VERSION = 2;
 const XP_PER_LEVEL = 150;
 const LEVEL_NAMES = ["Novice", "Apprenti", "Contributeur", "Collaborateur", "Merger confirmé", "Maître du Merge"];
@@ -1210,7 +1212,7 @@ function setupLog() {
 
 /* ---------- PWA ---------- */
 function setupPwa() {
-  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !TEST_MODE) {
     navigator.serviceWorker.register("sw.js").catch((e) => console.warn("Service worker non enregistré :", e));
   }
   window.addEventListener("beforeinstallprompt", (e) => {
@@ -1688,7 +1690,7 @@ function setupSync() {
   $("sync-btn").addEventListener("click", () => syncGithub(true));
   window.addEventListener("online", () => syncGithub(false));
   const last = state.sync && state.sync.at;
-  if (!last || Date.now() - last > AUTO_SYNC_AFTER_MS) setTimeout(() => syncGithub(false), 800);
+  if (!TEST_MODE && (!last || Date.now() - last > AUTO_SYNC_AFTER_MS)) setTimeout(() => syncGithub(false), 800);
 }
 
 /* ---------- Partager sa progression (image PNG) ---------- */
