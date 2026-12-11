@@ -1,0 +1,68 @@
+name: 🐞 Signaler un bug / Report a bug
+description: Quelque chose ne marche pas comme prévu. Something doesn't work as expected.
+title: "Bug : "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci de prendre le temps de signaler un problème ! Plus c'est précis, plus c'est rapide à corriger.
+        *Thanks for reporting! English is fine too.*
+  - type: textarea
+    id: quoi
+    attributes:
+      label: Ce que j'ai fait / What I did
+      description: Les étapes pour voir le problème (ex. « J'ai lancé le sprint 5 min puis verrouillé le téléphone »).
+      placeholder: |
+        1. J'ouvre l'appli
+        2. Je clique sur…
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: attendu
+    attributes:
+      label: Ce que j'attendais / What I expected
+    validations:
+      required: true
+  - type: textarea
+    id: obtenu
+    attributes:
+      label: Ce qui s'est passé / What happened
+      description: Un message d'erreur ? Une capture d'écran ? Tu peux glisser une image ici.
+    validations:
+      required: true
+  - type: dropdown
+    id: appareil
+    attributes:
+      label: Appareil / Device
+      options:
+        - Téléphone Android
+        - iPhone / iPad
+        - Ordinateur Windows
+        - Mac
+        - Linux
+        - Autre / Other
+    validations:
+      required: true
+  - type: dropdown
+    id: navigateur
+    attributes:
+      label: Navigateur / Browser
+      options:
+        - Chrome
+        - Safari
+        - Firefox
+        - Edge
+        - Samsung Internet
+        - Appli installée (PWA) / Installed app
+        - Autre / Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: verifs
+    attributes:
+      label: Vérifications
+      options:
+        - label: J'ai rechargé la page (ou fermé et rouvert l'appli) et le problème est toujours là.
+          required: true
