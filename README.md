@@ -26,6 +26,7 @@ Elle marche sur **PC et téléphone**, et peut s'installer comme une application
 - **Mes dernières PR** : après une synchro GitHub, la liste de tes pull requests fusionnées (titre, dépôt, date) avec un lien direct vers chacune.
 - **Journal de bord** horodaté.
 - **Export / import JSON** de la progression (pour la sauvegarder ou passer du PC au téléphone).
+- **Accessible** : liens d'évitement « Aller au contenu / au chrono », navigation complète au clavier avec contour de focus bien visible, chrono annoncé aux lecteurs d'écran (lancement, dernière minute, fin), contrastes vérifiés (WCAG AA) en clair et en sombre, mode « contraste élevé » de Windows et animations réduites respectés.
 - **Aucune donnée envoyée** : tout reste dans le `localStorage` du navigateur.
 
 ## 🚀 Utilisation

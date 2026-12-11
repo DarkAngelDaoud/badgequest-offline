@@ -209,6 +209,14 @@ function toast(msg, isError = false) {
   toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
 }
 
+/* Message lu par les lecteurs d'écran (sans rien afficher). */
+function announce(msg) {
+  const el = $("sr-announce");
+  if (!el) return;
+  el.textContent = "";
+  setTimeout(() => { el.textContent = msg; }, 50);
+}
+
 function addLog(text) {
   state.log.unshift({ t: Date.now(), text: String(text).slice(0, 200) });
   state.log = state.log.slice(0, 200);
@@ -318,6 +326,8 @@ function notify(title, body) {
     }
   } catch (e) { /* certains navigateurs mobiles refusent new Notification() */ }
 }
+
+const reducedMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
 /* ---------- Progression des quêtes ---------- */
 const questById = (id) => QUESTS.find((q) => q.id === id);
@@ -478,7 +488,8 @@ function renderHome() {
     b.type = "button";
     b.className = "shelf-item";
     const st = questState(q);
-    b.setAttribute("aria-label", `${q.title} : ${STATE_LABEL[st]}`);
+    const tierTxt = q.tiers && tierIndex(q) > 1 ? `, palier ${TIER_NAMES[tierIndex(q) - 1]}` : "";
+    b.setAttribute("aria-label", `${q.title} : ${STATE_LABEL[st]}${st === "progress" ? ` (${questPct(q)} %)` : ""}${tierTxt}. Voir le parcours`);
     b.title = `${q.title} • ${STATE_LABEL[st]}`;
     const name = document.createElement("span");
     name.className = "shelf-name";
@@ -537,7 +548,9 @@ function openQuest(id) {
   const item = det && det.closest(".quest-item");
   if (!item) return;
   det.open = true;
-  item.scrollIntoView({ behavior: "smooth", block: "start" });
+  item.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+  const sum = det.querySelector("summary");
+  if (sum) sum.focus({ preventScroll: true });
   item.classList.remove("glow");
   void item.offsetWidth;
   item.classList.add("glow");
@@ -685,7 +698,7 @@ function celebrate(id) {
     void el.offsetWidth;
     el.classList.add("pop");
   });
-  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (reducedMotion()) return;
   const target = document.querySelector(`.quest-item .badge-logo[data-id="${id}"]`) || document.querySelector(`.badge-logo[data-id="${id}"]`);
   if (!target) return;
   const r = target.getBoundingClientRect();
@@ -856,6 +869,7 @@ function tick() {
     beep(1, 660);
     vibrate(200);
     toast("⚠️ Plus qu'une minute !", true);
+    announce("Plus qu'une minute.");
     if (document.hidden) notify("⚠️ Plus qu'une minute", `${state.timer.label} : ferme l'issue ou la PR maintenant.`);
   }
   // 5 dernières secondes : un petit bip et une petite vibration par seconde.
@@ -887,6 +901,7 @@ function startCountdown(seconds, label) {
   renderTimer();
   timerInterval = setInterval(tick, 250);
   toast(`${label} : c'est parti !`);
+  announce(`${label} lancé. Fin prévue à ${nowHHMM(new Date(state.timer.endAt))}.`);
 }
 
 function finishCountdown() {
@@ -908,6 +923,7 @@ function finishCountdown() {
   void $("timer-box").offsetWidth;
   $("timer-box").classList.add("flash");
   toast("⏰ Temps écoulé !", true);
+  announce(`Temps écoulé. ${label} terminé.`);
   notify("⏰ Temps écoulé", `${label} terminé. Vérifie que l'issue ou la PR est bien fermée.`);
 }
 
@@ -924,6 +940,7 @@ function togglePause() {
     clearInterval(timerInterval);
     releaseWakeLock();
   }
+  announce(t.pausedLeft != null ? `Chrono en pause, ${formatTime(t.pausedLeft)} restantes.` : "Chrono relancé.");
   saveState();
   renderTimer();
 }
@@ -1494,6 +1511,7 @@ function renderSync() {
   const d = s.data;
   const btn = $("sync-btn");
   btn.disabled = syncing;
+  btn.setAttribute("aria-busy", String(syncing));
   btn.textContent = syncing ? "⏳ Synchronisation…" : "🔄 Synchroniser";
   const status = $("sync-status");
   if (s.at) {
@@ -1876,7 +1894,8 @@ function setupHome() {
   });
   $("home-timer-btn").addEventListener("click", () => {
     if (!(state.timer && secondsLeft() > 0)) startCountdown(300, "Sprint Quickdraw 5 min");
-    $("timer-box").scrollIntoView({ behavior: "smooth", block: "center" });
+    $("timer-box").scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "center" });
+    $("timer-box").focus({ preventScroll: true });
   });
 }
 
