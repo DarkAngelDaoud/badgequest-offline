@@ -5,6 +5,23 @@
 "use strict";
 
 const I18N_EN = {
+  "non vérifié": "not checked",
+  "repéré ✓": "spotted ✓",
+  "pas encore": "not yet",
+  "{n} {unit} • palier {tier}": "{n} {unit} • {tier} tier",
+  "{n} {unit} • pas encore ({goal} pour l'obtenir)": "{n} {unit} • not yet ({goal} needed)",
+  "Profil de {user}": "{user}'s profile",
+  "{n} badge(s) repéré(s) sur 3 vérifiables": "{n} badge(s) spotted out of 3 checkable",
+  "Hors ligne : ce profil s'affichera avec Internet.": "Offline: this profile will show once you're online.",
+  "⏳ Lecture du profil sur GitHub…": "⏳ Reading the profile on GitHub…",
+  "Impossible de lire ce profil. Réessaie plus tard.": "Couldn't read this profile. Try again later.",
+  "🔗 Lien du profil copié": "🔗 Profile link copied",
+  "👤 Mon profil public": "👤 My public profile",
+  "Profil": "Profile",
+  "Dernières PR fusionnées": "Latest merged PRs",
+  "Estimation d'après les données publiques de GitHub : c'est GitHub qui attribue les badges. YOLO, Galaxy Brain, Pair Extraordinaire et Public Sponsor ne sont pas vérifiables ici.": "Estimate based on GitHub's public data: GitHub awards the badges. YOLO, Galaxy Brain, Pair Extraordinaire and Public Sponsor can't be checked here.",
+  "🏅 Voir sur GitHub": "🏅 See on GitHub",
+  "🔗 Copier le lien": "🔗 Copy link",
   "{n} jours": "{n} days",
   "{n} jour": "{n} day",
   "Fusionne une PR aujourd'hui pour garder ta série !": "Merge a PR today to keep your streak!",

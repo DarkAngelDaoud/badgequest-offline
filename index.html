@@ -112,6 +112,7 @@
       <div class="btn-grid hero-btns">
         <a id="profile-btn" class="button profile" href="#git-box" rel="noopener">🏅 Vérifier sur mon profil</a>
         <button id="share-btn" type="button" class="secondary">📤 Partager ma progression</button>
+        <button id="my-profile-btn" type="button" class="secondary">👤 Mon profil public</button>
         <button id="install-btn" class="secondary hidden" type="button">📲 Installer l'application</button>
       </div>
     </section>
@@ -282,6 +283,26 @@
       <button id="share-download-btn" type="button" class="secondary">⬇️ Télécharger l'image</button>
       <button id="share-copy-btn" type="button" class="secondary">📋 Copier le texte</button>
       <button id="share-close-btn" type="button" class="secondary">Fermer</button>
+    </div>
+  </dialog>
+
+  <dialog id="profile-dialog" class="share-dialog profile-dialog" aria-labelledby="profile-title">
+    <div class="profile-head">
+      <img id="profile-avatar" alt="" width="64" height="64" />
+      <div>
+        <h2 id="profile-title">Profil</h2>
+        <p class="small muted" id="profile-sub"></p>
+      </div>
+    </div>
+    <p class="small" id="profile-status" role="status" aria-live="polite"></p>
+    <ul class="profile-badges" id="profile-badges"></ul>
+    <h3 class="small hidden" id="profile-prs-title">Dernières PR fusionnées</h3>
+    <ul class="profile-prs small" id="profile-prs"></ul>
+    <p class="small muted">Estimation d'après les données publiques de GitHub : c'est GitHub qui attribue les badges. YOLO, Galaxy Brain, Pair Extraordinaire et Public Sponsor ne sont pas vérifiables ici.</p>
+    <div class="btn-grid">
+      <a id="profile-gh-link" class="button secondary" href="https://github.com" target="_blank" rel="noopener">🏅 Voir sur GitHub</a>
+      <button id="profile-copy-btn" type="button" class="secondary">🔗 Copier le lien</button>
+      <button id="profile-close-btn" type="button" class="secondary">Fermer</button>
     </div>
   </dialog>
 

@@ -257,6 +257,39 @@ test("Série de contributions : jours d'affilée et record", () => {
   equal(st(["2026-11-30", "2026-12-01"]).best, 2, "passage d'un mois à l'autre");
 });
 
+test("Profil public : badges estimés et lien partageable", async () => {
+  freshState();
+  equal(app("estimateTier('pull_shark', 1)"), 0, "1 PR : pas encore");
+  equal(app("estimateTier('pull_shark', 20)"), 2, "20 PR : Bronze");
+  equal(app("profileLink('Ada-Lovelace')"), "https://darkangeldaoud.github.io/badgequest-offline/?profil=Ada-Lovelace", "lien");
+  // Mon profil : la dernière synchro suffit, sans réseau
+  app("state.user = 'Alice'; state.sync = { at: Date.now(), user: 'Alice', data: { mergedPrs: 20, bestStars: 3, bestRepo: 'demo', quickdraw: true, prs: [] } }");
+  await app("openProfile('Alice')");
+  assert($("profile-dialog").open, "la fenêtre du profil devrait être ouverte");
+  const items = w.document.querySelectorAll("#profile-badges .profile-badge");
+  equal(items.length, 3, "badges vérifiables");
+  equal(w.document.querySelectorAll("#profile-badges .got").length, 2, "Pull Shark et Quickdraw obtenus");
+  assert(items[0].textContent.includes("Bronze"), "palier Bronze affiché");
+  app("closeProfile()");
+  // Profil d'un autre pseudo : API GitHub simulée
+  const realFetch = w.fetch;
+  w.fetch = async (url) => {
+    const body = url.includes("/users/bob/repos") ? [{ name: "lib", stargazers_count: 40 }]
+      : url.includes("/users/bob") ? { login: "Bob", name: "Bob Martin" }
+      : url.includes("is%3Amerged") || url.includes("is:merged") ? { total_count: 1, items: [] }
+      : { total_count: 0, items: [] };
+    return { ok: true, status: 200, headers: { get: () => null }, json: async () => body };
+  };
+  try {
+    await app("openProfile('bob')");
+    equal($("profile-title").textContent, "Profil de Bob", "titre");
+    equal(w.document.querySelectorAll("#profile-badges .got").length, 1, "seul Starstruck (40 étoiles)");
+  } finally {
+    w.fetch = realFetch;
+    app("closeProfile()");
+  }
+});
+
 /* ---------- Lancement ---------- */
 async function run() {
   await loadApp();

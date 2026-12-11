@@ -1040,3 +1040,16 @@ footer { padding: 8px 0 0; }
 .sync-chip strong { color: var(--text); }
 .error-text { color: var(--danger); font-weight: 600; margin-bottom: 4px; }
 button:disabled { opacity: 0.6; cursor: progress; }
+
+/* ----- Profil public ----- */
+.profile-head { display: flex; align-items: center; gap: 12px; }
+.profile-head img { width: 64px; height: 64px; border-radius: 50%; border: 2px solid var(--border); background: var(--border); flex: none; }
+.profile-head h2 { margin: 0; overflow-wrap: anywhere; }
+.profile-badges { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 8px; }
+.profile-badge { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid var(--border); border-radius: 12px; }
+.profile-badge.got { border-color: color-mix(in srgb, var(--blue) 45%, var(--border)); }
+.profile-badge:not(.got) .profile-logo { filter: grayscale(1); }
+.profile-logo svg { width: 40px; height: 40px; display: block; }
+.profile-badge small { display: block; color: var(--muted); }
+.profile-prs { padding-left: 18px; margin: 4px 0 10px; }
+.profile-prs li { margin: 4px 0; overflow-wrap: anywhere; }
