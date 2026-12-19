@@ -37,9 +37,9 @@ function renderChart() {
   const summary = $("chart-summary");
   const table = $("chart-table");
   const s = state.sync || {};
-  const prs = s.data && Array.isArray(s.data.prs) ? s.data.prs : null;
+  const prs = s.data && s.data.historyComplete === true && Array.isArray(s.data.prs) ? s.data.prs : null;
   $("chart-wrap").classList.toggle("hidden", !prs || !prs.length);
-  if (!prs || !prs.length) { box.innerHTML = ""; return; }
+  if (!prs || !prs.length) { box.innerHTML = ""; summary.textContent = ""; table.innerHTML = ""; return; }
 
   const weeks = weeklyCounts(prs);
   const max = Math.max(1, ...weeks.map((w) => w.count));
@@ -170,7 +170,7 @@ const calLevel = (n) => (n <= 0 ? 0 : n === 1 ? 1 : n <= 3 ? 2 : n <= 6 ? 3 : 4)
 function renderCalendar() {
   const wrap = $("cal-wrap");
   const s = state.sync || {};
-  const prs = s.data && Array.isArray(s.data.prs) ? s.data.prs : null;
+  const prs = s.data && s.data.historyComplete === true && Array.isArray(s.data.prs) ? s.data.prs : null;
   wrap.classList.toggle("hidden", !prs || !prs.length);
   const grid = $("cal-grid");
   grid.innerHTML = "";

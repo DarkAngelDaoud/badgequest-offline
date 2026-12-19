@@ -121,6 +121,96 @@ test("Historique : seules les vraies PR GitHub sont gardées, plus récentes d'a
   equal(prs[0].repo, "u/r", "dépôt");
 });
 
+test("Historique P1-1 : pagination par date de fusion et PR ancienne fusionnée récemment", async () => {
+  freshState();
+  const realFetch = w.fetch;
+  const make = (n, mergedAt, createdAt = "2018-01-01T00:00:00Z") => ({
+    number: n, title: `PR ${n}`, created_at: createdAt, closed_at: mergedAt,
+    html_url: `https://github.com/alice/repo/pull/${n}`,
+    repository_url: "https://api.github.com/repos/alice/repo",
+    pull_request: { merged_at: mergedAt }
+  });
+  const latest = "2026-12-19T10:00:00Z";
+  const first = Array.from({ length: 100 }, (_, i) => make(i + 1, new Date(Date.parse(latest) - i * 60000).toISOString()));
+  const second = Array.from({ length: 30 }, (_, i) => make(i + 101, new Date(Date.parse(latest) - (i + 100) * 60000).toISOString()));
+  const calls = [];
+  w.fetch = async (url) => {
+    calls.push(url);
+    const u = new URL(url);
+    const q = u.searchParams.get("q");
+    assert(q.includes("merged:>=") && q.includes("merged:<="), "recherche bornée par date de fusion");
+    const page = Number(u.searchParams.get("page") || 1);
+    const body = { total_count: 130, incomplete_results: false, items: page === 1 ? first : second };
+    return { ok: true, status: 200, headers: { get: () => null }, json: async () => body };
+  };
+  try {
+    const result = await t.fetchMergedHistory("alice", new Date("2026-12-19T12:00:00Z"));
+    assert(result.complete, "historique complet");
+    equal(result.prs.length, 130, "toutes les pages récupérées");
+    equal(result.prs[0].n, 1, "tri par date de fusion, pas par création");
+    assert(calls.length === 2 && calls.some((u) => u.includes("page=2")), "deux pages lues");
+    assert(result.prs.some((p) => p.n === 1 && p.at === latest), "PR créée en 2018 mais fusionnée récemment incluse");
+  } finally { w.fetch = realFetch; freshState(); }
+});
+
+test("Historique P1-1 : découpage récursif au-delà de 1 000 résultats et déduplication", async () => {
+  freshState();
+  const realFetch = w.fetch;
+  const calls = [];
+  let id = 0;
+  const makeItems = (count) => Array.from({ length: count }, () => {
+    id++;
+    const at = new Date(Date.UTC(2026, 11, 19, 12, 0, 0) - id * 1000).toISOString();
+    return { number: id, title: `PR ${id}`, closed_at: at, html_url: `https://github.com/alice/repo/pull/${id}`,
+      repository_url: "https://api.github.com/repos/alice/repo", pull_request: { merged_at: at } };
+  });
+  w.fetch = async (url) => {
+    calls.push(url);
+    const u = new URL(url), q = u.searchParams.get("q"), page = Number(u.searchParams.get("page") || 1);
+    const from = q.match(/merged:>=([0-9-]+)/)[1], to = q.match(/merged:<=([0-9-]+)/)[1];
+    if (from === "2026-08-16" && to === "2026-12-19") {
+      return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ total_count: 1001, incomplete_results: false, items: makeItems(100) }) };
+    }
+    const total = from < "2026-10-18" ? 501 : 500;
+    const start = (page - 1) * 100;
+    const n = Math.min(100, total - start);
+    return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ total_count: total, incomplete_results: false, items: makeItems(n) }) };
+  };
+  try {
+    const result = await t.fetchMergedHistory("alice", new Date("2026-12-19T12:00:00Z"));
+    assert(result.complete, "les deux intervalles sont complets");
+    equal(result.prs.length, 1001, "les 1 001 PR sont récupérées");
+    assert(calls.length > 10, "les pages des deux intervalles ont été lues");
+    equal(new Set(result.prs.map((p) => p.url)).size, 1001, "aucun doublon");
+  } finally { w.fetch = realFetch; freshState(); }
+});
+
+test("Historique P1-1 : résultat incomplet ne produit jamais un historique partiel", async () => {
+  freshState();
+  const realFetch = w.fetch;
+  w.fetch = async () => ({ ok: true, status: 200, headers: { get: () => null },
+    json: async () => ({ total_count: 150, incomplete_results: true, items: Array.from({ length: 100 }, (_, i) => ({
+      number: i + 1, title: `PR ${i + 1}`, closed_at: "2026-12-19T10:00:00Z",
+      html_url: `https://github.com/alice/repo/pull/${i + 1}`, repository_url: "https://api.github.com/repos/alice/repo",
+      pull_request: { merged_at: "2026-12-19T10:00:00Z" }
+    })) }) });
+  try {
+    const result = await t.fetchMergedHistory("alice", new Date("2026-12-19T12:00:00Z"));
+    equal([result.complete, result.prs], [false, null], "aucun résultat partiel présenté comme complet");
+  } finally { w.fetch = realFetch; freshState(); }
+});
+
+test("Graphique et calendrier : ancien échantillon sans preuve de complétude masqué", () => {
+  freshState();
+  t.state.sync = { at: Date.now(), user: "alice", data: {
+    mergedPrs: 131, prs: [{ n: 1, at: "2026-12-18T10:00:00Z", url: "https://github.com/a/b/pull/1" }]
+  } };
+  t.renderSync();
+  assert($("chart-wrap").classList.contains("hidden"), "graphique masqué pour un ancien échantillon tronqué");
+  assert($("cal-wrap").classList.contains("hidden"), "calendrier masqué pour un ancien échantillon tronqué");
+  freshState();
+});
+
 test("Graphique : PR comptées par semaine (lundi → dimanche)", () => {
   const counts = t.weeklyCounts([
     { at: "2026-12-07T09:00:00" }, { at: "2026-12-13T20:00:00" }, { at: "2026-12-14T08:00:00" }, { at: "2026-10-01T08:00:00" }

@@ -37,15 +37,85 @@ async function ghGet(path) {
   return res.json();
 }
 
+const MERGED_HISTORY_DAYS = 126;
+const MERGED_SEARCH_PAGE_SIZE = 100;
+const MERGED_SEARCH_MAX_RESULTS = 1000;
+
+function utcDateStamp(date) {
+  return date.toISOString().slice(0, 10);
+}
+
+function splitMergedDateRange(from, to) {
+  if (from >= to) return null;
+  const first = Date.parse(`${from}T00:00:00Z`);
+  const last = Date.parse(`${to}T00:00:00Z`);
+  const middle = utcDateStamp(new Date(first + Math.floor((last - first) / (2 * 864e5)) * 864e5));
+  const next = utcDateStamp(new Date(Date.parse(`${middle}T00:00:00Z`) + 864e5));
+  return [[from, middle], [next, to]];
+}
+
+/* Recherche l'activité des 18 dernières semaines par date de fusion.
+   Chaque intervalle est paginé ; au-delà de 1 000 résultats, il est scindé en jours disjoints. */
+async function fetchMergedHistory(user, now = new Date()) {
+  const end = utcDateStamp(now);
+  const start = utcDateStamp(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - (MERGED_HISTORY_DAYS - 1) * 864e5));
+  const q = (s) => encodeURIComponent(s).replace(/%20/g, "+");
+  const items = [];
+  const seen = new Set();
+
+  async function collect(from, to) {
+    const query = `author:${user} type:pr is:merged merged:>=${from} merged:<=${to}`;
+    const path = (page) => `/search/issues?q=${q(query)}&per_page=${MERGED_SEARCH_PAGE_SIZE}&page=${page}`;
+    const first = await ghGet(path(1));
+    if (!first || first.incomplete_results === true || !Array.isArray(first.items) ||
+        !Number.isInteger(Number(first.total_count)) || Number(first.total_count) < 0) {
+      throw new SyncError(T("Historique GitHub incomplet."), "incomplete");
+    }
+    const total = Number(first.total_count);
+    if (total > MERGED_SEARCH_MAX_RESULTS) {
+      const halves = splitMergedDateRange(from, to);
+      if (!halves) throw new SyncError(T("Trop de PR fusionnées sur une seule journée pour vérifier l'historique."), "incomplete");
+      await collect(halves[0][0], halves[0][1]);
+      await collect(halves[1][0], halves[1][1]);
+      return;
+    }
+    const pages = Math.max(1, Math.ceil(total / MERGED_SEARCH_PAGE_SIZE));
+    for (let page = 1; page <= pages; page++) {
+      const result = page === 1 ? first : await ghGet(path(page));
+      if (!result || result.incomplete_results === true || !Array.isArray(result.items) ||
+          Number(result.total_count) !== total) {
+        throw new SyncError(T("Historique GitHub incomplet."), "incomplete");
+      }
+      const expected = Math.min(MERGED_SEARCH_PAGE_SIZE, Math.max(0, total - (page - 1) * MERGED_SEARCH_PAGE_SIZE));
+      if (result.items.length !== expected) throw new SyncError(T("Page d'historique GitHub manquante."), "incomplete");
+      result.items.forEach((item) => {
+        const key = String(item && item.html_url || "");
+        if (key && !seen.has(key)) { seen.add(key); items.push(item); }
+      });
+    }
+  }
+
+  try {
+    await collect(start, end);
+    const prs = compactPrs(items);
+    if (prs.length !== items.length) throw new SyncError(T("Certaines PR fusionnées n'ont pas de date ou de lien vérifiable."), "incomplete");
+    return { complete: true, prs };
+  } catch (error) {
+    return { complete: false, prs: null, error };
+  }
+}
+
 async function fetchGithubStats(user) {
   const u = encodeURIComponent(user);
   const q = (s) => encodeURIComponent(s).replace(/%20/g, "+");
-  // 1. PR fusionnées (Pull Shark) + les 100 plus récentes pour l'historique
-  const merged = await ghGet(`/search/issues?q=${q(`author:${user} type:pr is:merged`)}&per_page=100&sort=created&order=desc`);
-  const mergedComplete = merged.incomplete_results !== true;
-  const mergedPrs = mergedComplete ? Number(merged.total_count) || 0 : null;
-  const prs = mergedComplete ? compactPrs(merged.items) : null;
-  // 2. Étoiles du meilleur dépôt (Starstruck)
+  // 1. Total global Pull Shark : le compteur est séparé de l'échantillon d'activité.
+  const merged = await ghGet(`/search/issues?q=${q(`author:${user} type:pr is:merged`)}&per_page=1`);
+  const mergedPrs = merged.incomplete_results !== true && Number.isFinite(Number(merged.total_count))
+    ? Number(merged.total_count) : null;
+  // 2. Activité des 18 dernières semaines : pagination et découpage si > 1 000 résultats.
+  const history = await fetchMergedHistory(user);
+  const prs = history.complete ? history.prs : null;
+  // 3. Étoiles du meilleur dépôt (Starstruck)
   const repos = await ghGet(`/users/${u}/repos?per_page=100&type=owner&sort=updated`);
   let best = { stars: 0, name: "" };
   (Array.isArray(repos) ? repos : []).forEach((r) => {
@@ -75,6 +145,7 @@ async function fetchGithubStats(user) {
   return {
     mergedPrs,
     prs,
+    historyComplete: history.complete,
     bestStars: best.stars,
     bestRepo: best.name,
     quickdraw: closedComplete ? !!quick : null,
@@ -96,6 +167,7 @@ function countHumanCoCommits(items) {
 
 /* Garde l'essentiel de chaque PR (titre, lien, dépôt, date de fusion) pour l'historique. */
 function compactPrs(items) {
+  const seen = new Set();
   return (Array.isArray(items) ? items : [])
     .map((it) => {
       const repo = String(it.repository_url || "").split("/repos/")[1] || "";
@@ -103,12 +175,16 @@ function compactPrs(items) {
       return {
         n: Number(it.number) || 0,
         title: String(it.title || "").slice(0, 140),
-        url: /^https:\/\/github\.com\//.test(url) ? url : "",
+        url: /^https:\/\/github\\.com\\//.test(url) ? url : "",
         repo,
-        at: (it.pull_request && it.pull_request.merged_at) || it.closed_at || it.created_at || null
+        at: (it.pull_request && it.pull_request.merged_at) || it.closed_at || null
       };
     })
-    .filter((p) => p.url && p.at)
+    .filter((p) => {
+      if (!p.url || !p.at || !Number.isFinite(Date.parse(p.at)) || seen.has(p.url)) return false;
+      seen.add(p.url);
+      return true;
+    })
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 
@@ -127,7 +203,7 @@ function renderHistory() {
   const info = $("pr-info");
   list.innerHTML = "";
   const s = state.sync || {};
-  if (s.data && s.data.mergedPrs == null) {
+  if (s.data && s.data.historyComplete === false && !Array.isArray(s.data.prs)) {
     const li = document.createElement("li");
     li.className = "empty";
     li.textContent = T("Historique indisponible : réponse GitHub incomplète. Réessaie la synchronisation.");
@@ -168,9 +244,13 @@ function renderHistory() {
   more.classList.toggle("hidden", prs.length <= HISTORY_SHORT);
   more.textContent = historyExpanded ? T("Afficher moins") : T("Afficher plus ({n})", { n: Math.min(prs.length, 30) });
   more.setAttribute("aria-expanded", String(historyExpanded));
-  const total = s.data.mergedPrs || prs.length;
-  info.textContent = T(total > 1 ? "{n} PR fusionnées au total" : "{n} PR fusionnée au total", { n: total }) + (s.user ? T(" pour {user}", { user: s.user }) : "")
-    + (total > 100 ? T(" (liste et graphiques : les 100 plus récentes)") : "");
+  const total = s.data.mergedPrs == null ? prs.length : s.data.mergedPrs;
+  const note = s.data.historyStale
+    ? T(" Actualisation incomplète : dernier historique complet conservé.")
+    : s.data.historyComplete === true
+      ? T(" (activité des 18 dernières semaines ; liste des 30 dernières PR)")
+      : T(" (ancien relevé : historique limité ; graphiques masqués jusqu'à une synchro complète)");
+  info.textContent = T(total > 1 ? "{n} PR fusionnées au total" : "{n} PR fusionnée au total", { n: total }) + (s.user ? T(" pour {user}", { user: s.user }) : "") + note;
 }
 
 /* Où en est chaque badge : 0 = pas obtenu, 1 = obtenu (ou palier de base), 2+ = Bronze, Argent, Or. */
@@ -328,9 +408,15 @@ async function syncGithub(manual = false) {
     const previous = state.sync && state.sync.data &&
       slug(state.sync.user).toLowerCase() === user.toLowerCase() ? state.sync.data : null;
     if (previous) {
-      ["mergedPrs", "prs", "quickdraw", "quickUrl", "projectStars", "coCommits"].forEach((key) => {
+      ["mergedPrs", "quickdraw", "quickUrl", "projectStars", "coCommits"].forEach((key) => {
         if (data[key] == null && previous[key] != null) data[key] = previous[key];
       });
+      // Ne jamais remplacer un historique complet par une page incomplète ou un ancien échantillon tronqué.
+      if (data.historyComplete !== true && previous.historyComplete === true && Array.isArray(previous.prs)) {
+        data.prs = previous.prs;
+        data.historyComplete = true;
+        data.historyStale = true;
+      }
     }
     if (ask) askAccount(data); else applySync(data);
     syncPending = false;

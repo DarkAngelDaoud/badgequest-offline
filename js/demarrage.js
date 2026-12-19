@@ -96,7 +96,7 @@ if (TEST_MODE) {
     STORAGE_KEY, I18N_EN, QUESTS, DAILY_MISSIONS, init, defaultState, saveState,
     renderAll, computeXp, toggleQuest, questById, isDone, tierIndex, renderStatus,
     get readFailed() { return readFailed; }, retryRead, installState, accountChanged, closeAccount, loadState, adoptSaved, renderStorageAlert, get saveFailed() { return saveFailed; }, UNREADABLE_KEY, normalizeState, parseBackup, askImport, closeImport, undoReplace, readRescue, RESCUE_KEY, startCountdown, timerRunning, togglePause, resetCountdown,
-    dailyIndexFor, completeDaily, compactPrs, countHumanCoCommits, feteFor, applyFete, weeklyCounts, renderCommand,
+    dailyIndexFor, completeDaily, compactPrs, fetchMergedHistory, countHumanCoCommits, feteFor, applyFete, weeklyCounts, renderCommand,
     drawShareCard, runShortcut, todayKey, prsByDay, calLevel, contributionStreak,
     estimateTier, profileLink, openProfile, closeProfile, addFriend, removeFriend,
     applySync, newBadges, backupDue, renderBackup, autoBackupIfDue, renderSync, forecastPullShark, syncGithub, isOnline,
