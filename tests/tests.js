@@ -677,6 +677,53 @@ test("Première synchro GitHub incomplète : valeur inconnue conservée sans nul
   assert(!$("sync-chips").textContent.includes("null"), "aucun null visible après rechargement");
 });
 
+test("Première synchro incomplète : inconnu cohérent sur tous les écrans", async () => {
+  freshState();
+  const now = Date.now();
+  t.state.user = "alice";
+  t.state.sync = { at: now, user: "alice", data: {
+    mergedPrs: null, prs: null, bestStars: 0, bestRepo: "",
+    quickdraw: null, quickUrl: null, projectStars: null, coCommits: null
+  } };
+  const restored = t.normalizeState(JSON.parse(JSON.stringify(t.state)));
+  equal([restored.sync.data.mergedPrs, restored.sync.data.prs], [null, null], "total et historique restent inconnus après rechargement");
+  t.state = restored;
+  t.renderSync();
+  assert($("pr-list").textContent.includes("Historique indisponible"), "historique indisponible expliqué");
+  assert(!$("pr-list").textContent.includes("Aucune PR fusionnée trouvée"), "ne pas confondre inconnu et zéro PR");
+
+  // Profil personnel : un total inconnu n'est pas présenté comme « pas encore ».
+  await t.openProfile("alice");
+  const profile = $("profile-badges").textContent;
+  assert(profile.includes("non vérifié"), "Pull Shark marqué non vérifié");
+  assert(!profile.includes("null") && !profile.includes("{n}"), "aucun null ni placeholder dans le profil");
+
+  // Amis : le propriétaire apparaît avec ? ; le profil de l'ami est simulé sans réseau.
+  const realFetch = w.fetch;
+  w.fetch = async (url) => {
+    if (/\/users\/bob$/.test(url)) return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ login: "bob", name: "Bob" }) };
+    if (url.includes("/search/issues")) return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ total_count: 3, items: [], incomplete_results: false }) };
+    if (url.includes("/users/bob/repos")) return { ok: true, status: 200, headers: { get: () => null }, json: async () => [] };
+    throw new Error("Requête inattendue : " + url);
+  };
+  try {
+    await t.addFriend("bob");
+    const friends = $("friend-list").textContent;
+    assert(friends.includes("? PR fusionnées"), "ligne du propriétaire affiche ? pour le total inconnu");
+    assert(!friends.includes("null") && !friends.includes("{n}"), "aucun null ni placeholder dans la liste d'amis");
+  } finally { w.fetch = realFetch; }
+
+  // Image partagée : intercepte le texte dessiné par le canvas.
+  const proto = w.CanvasRenderingContext2D && w.CanvasRenderingContext2D.prototype;
+  assert(proto, "canvas 2D disponible pour le test");
+  const realFillText = proto.fillText, drawn = [];
+  proto.fillText = function (value, ...args) { drawn.push(String(value)); return realFillText.call(this, value, ...args); };
+  try { await t.drawShareCard(); } finally { proto.fillText = realFillText; }
+  assert(drawn.includes("?"), "image partagée affiche ? pour le total inconnu");
+  assert(!drawn.some((value) => value.includes("null")), "aucun null dessiné dans l'image partagée");
+  freshState();
+});
+
 test("Synchro partielle : un 403 sur les appels facultatifs garde les 40 PR déjà lues", async () => {
   freshState();
   t.state.user = "alice";
