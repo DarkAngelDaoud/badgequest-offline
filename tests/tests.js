@@ -741,10 +741,10 @@ test("Synchro partielle : un 403 en page 2 conserve la page 1 et masque la prév
   w.fetch = async (url) => {
     if (url.includes("/search/issues") && url.includes("merged%3A%3E%3D")) {
       const page = Number((url.match(/[?&]page=(\d+)/) || [])[1] || 1);
-      if (page === 1) return reply({ total_count: 90, items: makePrs(1, 50), incomplete_results: false });
+      if (page === 1) return reply({ total_count: 120, items: makePrs(1, 100), incomplete_results: false });
       return reply({}, 403);
     }
-    if (url.includes("/search/issues") && url.includes("is%3Amerged")) return reply({ total_count: 90, items: [], incomplete_results: false });
+    if (url.includes("/search/issues") && url.includes("is%3Amerged")) return reply({ total_count: 120, items: [], incomplete_results: false });
     if (url.includes("/search/issues")) return reply({ total_count: 0, items: [], incomplete_results: false });
     if (url.includes("/users/alice/repos")) return reply([]);
     if (url.includes("/repos/DarkAngelDaoud/badgequest-offline")) return reply({ stargazers_count: 0 });
@@ -754,11 +754,11 @@ test("Synchro partielle : un 403 en page 2 conserve la page 1 et masque la prév
   try {
     await t.syncGithub(false);
     const d = t.state.sync.data;
-    equal([d.mergedPrs, d.prs.length, d.historyFetched, d.historyTotal, d.prsComplete], [90, 50, 50, 90, false], "page 1 conservée et historique marqué partiel");
+    equal([d.mergedPrs, d.prs.length, d.historyFetched, d.historyTotal, d.prsComplete], [120, 100, 100, 120, false], "page 1 conservée et historique marqué partiel");
     t.renderSync();
-    assert($("pr-list").textContent.includes("Historique partiel : 50/90"), "historique partiel annoncé");
+    assert($("pr-list").textContent.includes("Historique partiel : 100/120"), "historique partiel annoncé");
     assert($("forecast").textContent.includes("Prévision masquée"), "prévision datée désactivée");
-    assert(!t.forecastPullShark(90, d.prs, new Date(), false).date, "aucune date calculée sur données partielles");
+    assert(!t.forecastPullShark(120, d.prs, new Date(), false).date, "aucune date calculée sur données partielles");
   } finally {
     w.fetch = realFetch;
     freshState();
