@@ -870,6 +870,58 @@ test("Synchro partielle : le dernier historique complet est conservé sur 403 ou
   } finally { w.fetch = realFetch; freshState(); }
 });
 
+test("Synchro : un 403 en page 1 conserve le dernier historique partiel du même compte", async () => {
+  freshState();
+  t.state.user = "alice";
+  const previous = Array.from({ length: 100 }, (_, i) => ({
+    n: i + 1, title: `PR ${i + 1}`, url: `https://github.com/alice/repo/pull/${i + 1}`,
+    repo: "alice/repo", at: new Date(Date.now() - i * 1000).toISOString()
+  }));
+  t.state.sync = { at: Date.now() - 120000, user: "alice", data: {
+    mergedPrs: 120, prs: previous, prsComplete: false, historyTotal: 120,
+    historyFetched: 100, historySince: "2026-08-16", historyStale: false,
+    bestStars: 4, bestRepo: "repo", quickdraw: false, quickUrl: "",
+    projectStars: 0, coCommits: 0
+  } };
+  const reply = (body, status = 200) => ({
+    ok: status >= 200 && status < 300, status,
+    headers: { get: () => null }, json: async () => body
+  });
+  const realFetch = w.fetch;
+  w.fetch = async (url) => {
+    if (url.includes("/search/issues") && url.includes("merged%3A%3E%3D")) return reply({}, 403);
+    if (url.includes("/search/issues") && url.includes("is%3Amerged")) return reply({ total_count: 120, items: [], incomplete_results: false });
+    if (url.includes("/search/issues")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    if (url.includes("/users/alice/repos")) return reply([]);
+    if (url.includes("/repos/DarkAngelDaoud/badgequest-offline")) return reply({ stargazers_count: 0 });
+    if (url.includes("/search/commits")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    throw new Error(`Requête inattendue : ${url}`);
+  };
+  try {
+    await t.syncGithub(false);
+    let d = t.state.sync.data;
+    equal([d.prs.length, d.prsComplete, d.historyTotal, d.historyFetched, d.historySince, d.historyStale],
+      [100, false, 120, 100, "2026-08-16", true], "échantillon partiel précédent conservé et marqué ancien");
+    t.renderSync();
+    assert($("pr-list").textContent.includes("Historique partiel conservé"), "liste signale l'ancien historique partiel");
+    assert($("chart-summary").textContent.includes("Graphique partiel conservé"), "graphique signale l'ancien historique partiel");
+    assert($("cal-summary").textContent.includes("Données partielles conservées"), "calendrier signale l'ancien historique partiel");
+    assert($("forecast").textContent.includes("Prévision masquée"), "prévision masquée sur l'historique partiel");
+
+    const restored = t.normalizeState(JSON.parse(JSON.stringify(t.state)));
+    t.state = restored;
+    d = t.state.sync.data;
+    equal([d.prs.length, d.prsComplete, d.historyTotal, d.historyFetched, d.historyStale],
+      [100, false, 120, 100, true], "état partiel ancien conservé après normalisation");
+    t.renderSync();
+    assert($("pr-list").textContent.includes("Historique partiel conservé"), "mention conservée après rechargement");
+    assert($("chart-summary").textContent.includes("Graphique partiel conservé"), "note du graphique conservée après rechargement");
+  } finally {
+    w.fetch = realFetch;
+    freshState();
+  }
+});
+
 test("Historique : singulier et séparation lisible dans le résumé", () => {
   freshState();
   t.state.sync = { at: Date.now(), user: "alice", data: {

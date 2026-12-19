@@ -244,14 +244,20 @@ function renderHistory() {
   }
 
   const complete = d.prsComplete !== false;
-  const historyNote = d.historyStale
-    ? T("Historique complet conservé depuis la synchronisation précédente.")
-    : !complete
-      ? T("Historique partiel : {loaded}/{total} résultats lus sur les 18 dernières semaines. Réessaie la synchronisation.", {
-        loaded: Number(d.historyFetched) || prs.length,
-        total: d.historyTotal == null ? "?" : String(d.historyTotal)
-      })
-      : T("Historique limité aux 18 dernières semaines.");
+  const partialStale = d.historyStale && !complete;
+  const historyNote = partialStale
+    ? T("Historique partiel conservé depuis la synchronisation précédente : {loaded}/{total} résultats lus.", {
+      loaded: Number(d.historyFetched) || prs.length,
+      total: d.historyTotal == null ? "?" : String(d.historyTotal)
+    })
+    : d.historyStale
+      ? T("Historique complet conservé depuis la synchronisation précédente.")
+      : !complete
+        ? T("Historique partiel : {loaded}/{total} résultats lus sur les 18 dernières semaines. Réessaie la synchronisation.", {
+          loaded: Number(d.historyFetched) || prs.length,
+          total: d.historyTotal == null ? "?" : String(d.historyTotal)
+        })
+        : T("Historique limité aux 18 dernières semaines.");
   if (d.historyStale || !complete) {
     const li = document.createElement("li");
     li.className = "empty";
@@ -463,6 +469,14 @@ async function syncGithub(manual = false) {
         data.prs = previous.prs;
         data.prsComplete = true;
         data.historyTotal = previous.historyTotal == null ? previous.prs.length : previous.historyTotal;
+        data.historyFetched = previous.historyFetched == null ? previous.prs.length : previous.historyFetched;
+        data.historySince = previous.historySince || data.historySince;
+        data.historyStale = true;
+      } else if (data.prs == null && previous.prsComplete === false && Array.isArray(previous.prs)) {
+        // Une panne dès la page 1 ne doit pas effacer le dernier échantillon partiel connu.
+        data.prs = previous.prs;
+        data.prsComplete = false;
+        data.historyTotal = previous.historyTotal == null ? null : previous.historyTotal;
         data.historyFetched = previous.historyFetched == null ? previous.prs.length : previous.historyFetched;
         data.historySince = previous.historySince || data.historySince;
         data.historyStale = true;
