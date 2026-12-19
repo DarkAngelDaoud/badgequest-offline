@@ -127,15 +127,22 @@ function renderHistory() {
   const info = $("pr-info");
   list.innerHTML = "";
   const s = state.sync || {};
+  if (s.data && s.data.mergedPrs == null) {
+    const li = document.createElement("li");
+    li.className = "empty";
+    li.textContent = T("Historique indisponible : réponse GitHub incomplète. Réessaie la synchronisation.");
+    list.appendChild(li);
+    more.classList.add("hidden");
+    info.textContent = "";
+    return;
+  }
   const prs = s.data && Array.isArray(s.data.prs) ? s.data.prs : null;
   if (!prs || !prs.length) {
     const li = document.createElement("li");
     li.className = "empty";
     li.textContent = prs
       ? T("Aucune PR fusionnée trouvée pour ce pseudo.")
-      : s.data && s.data.mergedPrs == null
-        ? T("Historique indisponible : réponse GitHub incomplète. Réessaie la synchronisation.")
-        : T("Clique sur « 🔄 Synchroniser » pour voir tes dernières PR fusionnées.");
+      : T("Clique sur « 🔄 Synchroniser » pour voir tes dernières PR fusionnées.");
     list.appendChild(li);
     more.classList.add("hidden");
     info.textContent = "";
