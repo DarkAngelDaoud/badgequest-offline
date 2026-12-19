@@ -44,6 +44,7 @@ let deferredInstall = null;
 const isObj = (o) => !!o && typeof o === "object" && !Array.isArray(o);
 const cleanText = (v, max = 200) => (typeof v === "string" || typeof v === "number" ? String(v).slice(0, max) : "");
 const cleanCount = (v) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n > 0 ? n : 0; };
+const knownCountText = (v) => v == null ? "?" : String(v);
 const cleanTime = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 && n <= 8.64e15 ? n : 0; };
 const cleanDay = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : null);
 const cleanGithubUrl = (v) => (/^https:\/\/github\.com\//.test(String(v)) ? String(v) : "");
@@ -51,11 +52,11 @@ const cleanGithubUrl = (v) => (/^https:\/\/github\.com\//.test(String(v)) ? Stri
 /* Chiffres lus sur GitHub (synchro et amis suivis). */
 function cleanStats(d) {
   if (!isObj(d)) return null;
-  const prs = (Array.isArray(d.prs) ? d.prs : [])
+  const prs = d.prs === null ? null : (Array.isArray(d.prs) ? d.prs : [])
     .filter((p) => isObj(p) && cleanGithubUrl(p.url) && Number.isFinite(Date.parse(p.at)))
     .slice(0, 100)
     .map((p) => ({ n: cleanCount(p.n), title: cleanText(p.title, 140), url: cleanGithubUrl(p.url), repo: cleanText(p.repo), at: String(p.at) }));
-  const out = Object.assign({}, d, { mergedPrs: cleanCount(d.mergedPrs), bestStars: cleanCount(d.bestStars), bestRepo: cleanText(d.bestRepo), prs });
+  const out = Object.assign({}, d, { mergedPrs: d.mergedPrs == null ? null : cleanCount(d.mergedPrs), bestStars: cleanCount(d.bestStars), bestRepo: cleanText(d.bestRepo), prs });
   if ("quickUrl" in d) out.quickUrl = cleanGithubUrl(d.quickUrl);
   if ("projectStars" in d) out.projectStars = d.projectStars == null ? null : cleanCount(d.projectStars);
   if ("coCommits" in d) out.coCommits = d.coCommits == null ? null : cleanCount(d.coCommits);

@@ -655,6 +655,168 @@ test("Code découpé : chaque fichier js/ est petit, chargé et en cache", async
   assert(t.state && Array.isArray(t.state.completed), "état chargé au démarrage");
 });
 
+test("Première synchro GitHub incomplète : valeur inconnue conservée sans null ni prévision", () => {
+  freshState();
+  t.state.user = "alice";
+  t.state.sync = { at: Date.now(), user: "alice", data: {
+    mergedPrs: null, prs: null, bestStars: 0, bestRepo: "",
+    quickdraw: null, quickUrl: null, projectStars: null, coCommits: null
+  } };
+  t.renderSync();
+  assert(!$("sync-chips").textContent.includes("null"), "aucune valeur null visible dans les indicateurs");
+  assert($("sync-chips").textContent.includes("?"), "le total inconnu est affiché par ?");
+  assert($("forecast").classList.contains("hidden"), "prévision masquée tant que le total est inconnu");
+  assert($("pr-list").textContent.includes("réponse GitHub incomplète"), "historique partiel expliqué");
+  const restored = t.normalizeState({ user: "alice", sync: { at: Date.now(), user: "alice", data: {
+    mergedPrs: null, prs: null, bestStars: 0, bestRepo: "", quickdraw: null
+  } } });
+  equal(restored.sync.data.mergedPrs, null, "null reste inconnu après normalisation");
+  t.state = restored;
+  t.renderSync();
+  assert($("forecast").classList.contains("hidden"), "prévision toujours masquée après rechargement");
+  assert(!$("sync-chips").textContent.includes("null"), "aucun null visible après rechargement");
+});
+
+test("Première synchro incomplète : inconnu cohérent sur tous les écrans", async () => {
+  freshState();
+  const now = Date.now();
+  t.state.user = "alice";
+  t.state.sync = { at: now, user: "alice", data: {
+    mergedPrs: null, prs: null, bestStars: 0, bestRepo: "",
+    quickdraw: null, quickUrl: null, projectStars: null, coCommits: null
+  } };
+  const restored = t.normalizeState(JSON.parse(JSON.stringify(t.state)));
+  equal([restored.sync.data.mergedPrs, restored.sync.data.prs], [null, null], "total et historique restent inconnus après rechargement");
+  t.state = restored;
+  t.renderSync();
+  assert($("pr-list").textContent.includes("Historique indisponible"), "historique indisponible expliqué");
+  assert(!$("pr-list").textContent.includes("Aucune PR fusionnée trouvée"), "ne pas confondre inconnu et zéro PR");
+
+  // Profil personnel : un total inconnu n'est pas présenté comme « pas encore ».
+  await t.openProfile("alice");
+  const profile = $("profile-badges").textContent;
+  assert(profile.includes("non vérifié"), "Pull Shark marqué non vérifié");
+  assert(!profile.includes("null") && !profile.includes("{n}"), "aucun null ni placeholder dans le profil");
+
+  // Amis : le propriétaire apparaît avec ? ; le profil de l'ami est simulé sans réseau.
+  const realFetch = w.fetch;
+  w.fetch = async (url) => {
+    if (/\/users\/bob$/.test(url)) return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ login: "bob", name: "Bob" }) };
+    if (url.includes("/search/issues")) return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ total_count: 3, items: [], incomplete_results: false }) };
+    if (url.includes("/users/bob/repos")) return { ok: true, status: 200, headers: { get: () => null }, json: async () => [] };
+    throw new Error("Requête inattendue : " + url);
+  };
+  try {
+    await t.addFriend("bob");
+    const friends = $("friend-list").textContent;
+    assert(friends.includes("? PR fusionnées"), "ligne du propriétaire affiche ? pour le total inconnu");
+    assert(!friends.includes("null") && !friends.includes("{n}"), "aucun null ni placeholder dans la liste d'amis");
+  } finally { w.fetch = realFetch; }
+
+  // Image partagée : intercepte le texte dessiné par le canvas.
+  const proto = w.CanvasRenderingContext2D && w.CanvasRenderingContext2D.prototype;
+  assert(proto, "canvas 2D disponible pour le test");
+  const realFillText = proto.fillText, drawn = [];
+  proto.fillText = function (value, ...args) { drawn.push(String(value)); return realFillText.call(this, value, ...args); };
+  try { await t.drawShareCard(); } finally { proto.fillText = realFillText; }
+  assert(drawn.includes("?"), "image partagée affiche ? pour le total inconnu");
+  assert(!drawn.some((value) => value.includes("null")), "aucun null dessiné dans l'image partagée");
+  freshState();
+});
+
+test("Synchro partielle : un 403 sur les appels facultatifs garde les 40 PR déjà lues", async () => {
+  freshState();
+  t.state.user = "alice";
+  t.state.sync = { at: Date.now() - 120000, user: "alice", data: {
+    mergedPrs: 35, prs: [], bestStars: 4, bestRepo: "ancien",
+    quickdraw: false, quickUrl: "", projectStars: 9, coCommits: 4
+  } };
+  t.state.counts.pull_shark = 35;
+  t.state.counts.starstruck = 4;
+  const reply = (body, status = 200) => ({
+    ok: status >= 200 && status < 300, status,
+    headers: { get: () => null }, json: async () => body
+  });
+  const mergedItems = Array.from({ length: 40 }, (_, i) => ({
+    number: i + 1, title: `PR ${i + 1}`,
+    html_url: `https://github.com/alice/repo/pull/${i + 1}`,
+    repository_url: "https://api.github.com/repos/alice/repo",
+    pull_request: { merged_at: new Date(Date.now() - i * 1000).toISOString() }
+  }));
+  let issueSearch = 0;
+  const realFetch = w.fetch;
+  w.fetch = async (url) => {
+    if (url.includes("/search/issues")) {
+      issueSearch++;
+      if (issueSearch === 1) return reply({ total_count: 40, items: mergedItems, incomplete_results: false });
+      const created = new Date(Date.now() - 60000).toISOString();
+      return reply({ total_count: 1, items: [{ created_at: created, closed_at: new Date().toISOString(), html_url: "https://github.com/alice/repo/issues/1" }], incomplete_results: false });
+    }
+    if (url.includes("/users/alice/repos")) return reply([{ name: "repo", stargazers_count: 6 }]);
+    if (url.includes("/repos/DarkAngelDaoud/badgequest-offline")) return reply({}, 403);
+    if (url.includes("/search/commits")) return reply({}, 403);
+    throw new Error(`Requête inattendue : ${url}`);
+  };
+  try {
+    await t.syncGithub(false);
+    equal([t.state.sync.data.mergedPrs, t.state.sync.data.prs.length], [40, 40], "PR lues conservées");
+    equal([t.state.sync.data.bestStars, t.state.sync.data.quickdraw], [6, true], "autres métriques conservées");
+    equal([t.state.sync.data.projectStars, t.state.sync.data.coCommits], [9, 4], "anciennes valeurs facultatives conservées");
+  } finally {
+    w.fetch = realFetch;
+    freshState();
+  }
+});
+
+test("Synchro : 130 → 5 → 130 et résultat incomplet ne régressent pas ni ne réannoncent un badge", async () => {
+  freshState();
+  t.state.user = "alice";
+  const makePrs = (n) => Array.from({ length: n }, (_, i) => ({
+    number: i + 1, title: `PR ${i + 1}`,
+    html_url: `https://github.com/alice/repo/pull/${i + 1}`,
+    repository_url: "https://api.github.com/repos/alice/repo",
+    pull_request: { merged_at: new Date(Date.now() - i * 1000).toISOString() }
+  }));
+  const previousPrs = makePrs(130);
+  const previousAlert = { at: Date.now() - 60000, items: [{ id: "pull_shark", tier: 3 }], seen: true };
+  t.state.completed = ["pull_shark"];
+  t.state.counts.pull_shark = 130;
+  t.state.sync = { at: Date.now() - 120000, user: "alice", data: {
+    mergedPrs: 130, prs: previousPrs, bestStars: 0, bestRepo: "",
+    quickdraw: false, quickUrl: "", projectStars: 0, coCommits: 0
+  } };
+  t.state.lastAlert = previousAlert;
+  const reply = (body) => ({
+    ok: true, status: 200, headers: { get: () => null }, json: async () => body
+  });
+  let issueSearch = 0, mergedRound = 0;
+  const realFetch = w.fetch;
+  w.fetch = async (url) => {
+    if (url.includes("/search/issues")) {
+      issueSearch++;
+      if (issueSearch % 2 === 0) return reply({ total_count: 0, items: [], incomplete_results: false });
+      const round = mergedRound++;
+      const counts = [130, 5, 130];
+      return reply({ total_count: counts[round], items: makePrs(counts[round]), incomplete_results: round === 1 });
+    }
+    if (url.includes("/users/alice/repos")) return reply([]);
+    if (url.includes("/repos/DarkAngelDaoud/badgequest-offline")) return reply({ stargazers_count: 0 });
+    if (url.includes("/search/commits")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    throw new Error(`Requête inattendue : ${url}`);
+  };
+  try {
+    await t.syncGithub(false);
+    await t.syncGithub(false);
+    await t.syncGithub(false);
+    equal([t.state.counts.pull_shark, t.state.sync.data.mergedPrs], [130, 130], "compteur cumulé conservé");
+    equal(t.state.sync.data.prs.length, 130, "historique complet précédent conservé");
+    equal(t.state.lastAlert, previousAlert, "aucune nouvelle alerte de palier");
+  } finally {
+    w.fetch = realFetch;
+    freshState();
+  }
+});
+
 /* ---------- Lancement ---------- */
 async function run() {
   await loadApp();
