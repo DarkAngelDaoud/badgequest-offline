@@ -466,6 +466,14 @@ async function syncGithub(manual = false) {
         data.historyFetched = previous.historyFetched == null ? previous.prs.length : previous.historyFetched;
         data.historySince = previous.historySince || data.historySince;
         data.historyStale = true;
+      } else if (data.prs == null && previous.prsComplete === false && Array.isArray(previous.prs)) {
+        // Une panne dès la page 1 ne doit pas effacer le dernier échantillon partiel connu.
+        data.prs = previous.prs;
+        data.prsComplete = false;
+        data.historyTotal = previous.historyTotal == null ? null : previous.historyTotal;
+        data.historyFetched = previous.historyFetched == null ? previous.prs.length : previous.historyFetched;
+        data.historySince = previous.historySince || data.historySince;
+        data.historyStale = true;
       }
     }
     if (ask) askAccount(data); else applySync(data);
