@@ -815,7 +815,7 @@ test("Historique incomplet_results : le total affiché est 5/? et non 5/5", asyn
     t.renderSync();
     assert($("pr-list").textContent.includes("5/?"), "liste affiche 5/?");
     assert($("chart-summary").textContent.includes("5/?"), "graphique affiche 5/?");
-    assert($("forecast").classList.contains("hidden"), "prévision masquée sur historique partiel");
+    assert($("forecast").textContent.includes("Prévision masquée"), "prévision masquée sur historique partiel");
   } finally { w.fetch = realFetch; freshState(); }
 });
 
