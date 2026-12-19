@@ -78,12 +78,17 @@ function profileBadgeLine(id, p) {
     detail.textContent = p.quickdraw == null ? T("non vérifié") : got ? T("repéré ✓") : T("pas encore");
   } else {
     const n = id === "pull_shark" ? p.mergedPrs : p.bestStars;
-    const t = estimateTier(id, n);
-    got = t >= 1;
     const unit = qx(q, "unit");
-    detail.textContent = got
-      ? T("{n} {unit} • palier {tier}", { n, unit, tier: tierName(t - 1) })
-      : T("{n} {unit} • pas encore ({goal} pour l'obtenir)", { n, unit, goal: q.tiers[0] });
+    if (n == null) {
+      got = false;
+      detail.textContent = T("non vérifié");
+    } else {
+      const t = estimateTier(id, n);
+      got = t >= 1;
+      detail.textContent = got
+        ? T("{n} {unit} • palier {tier}", { n, unit, tier: tierName(t - 1) })
+        : T("{n} {unit} • pas encore ({goal} pour l'obtenir)", { n, unit, goal: q.tiers[0] });
+    }
   }
   li.classList.toggle("got", got);
   text.append(name, detail);
@@ -223,7 +228,7 @@ function renderFriends() {
     const detail = document.createElement("small");
     const earned = earnedBadges(r.data);
     detail.textContent = r.data
-      ? T("{n} PR fusionnées • ⭐ {stars} • {b} badge(s)", { n: r.data.mergedPrs, stars: r.data.bestStars, b: earned.length })
+      ? T("{n} PR fusionnées • ⭐ {stars} • {b} badge(s)", { n: knownCountText(r.data.mergedPrs), stars: r.data.bestStars, b: earned.length })
       : r.error || T("Pas encore lu : touche « Actualiser »");
     text.append(name, detail);
     const logos = document.createElement("span");
