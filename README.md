@@ -1,3 +1,5 @@
+<p align="center"><img src="icons/banniere.svg" alt="BadgeQuest Offline : quêtes, badges et séries, sans internet" width="100%"></p>
+
 # 🏆 BadgeQuest Offline
 
 **▶️ Ouvrir l'appli en ligne : https://darkangeldaoud.github.io/badgequest-offline/**
