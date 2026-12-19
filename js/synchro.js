@@ -280,7 +280,7 @@ function renderHistory() {
   more.setAttribute("aria-expanded", String(historyExpanded));
   const total = d.mergedPrs == null ? "?" : d.mergedPrs;
   info.textContent = T("{n} PR fusionnées au total", { n: total }) + (s.user ? T(" pour {user}", { user: s.user }) : "")
-    + T(" Historique limité aux 18 dernières semaines.");
+    + " " + T("Historique limité aux 18 dernières semaines.");
 }
 /* Où en est chaque badge : 0 = pas obtenu, 1 = obtenu (ou palier de base), 2+ = Bronze, Argent, Or. */
 function badgeLevels() {
