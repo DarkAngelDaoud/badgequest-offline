@@ -121,6 +121,20 @@ test("Historique : seules les vraies PR GitHub sont gardées, plus récentes d'a
   equal(prs[0].repo, "u/r", "dépôt");
 });
 
+test("Historique P1-1 : 130 PR et marqueurs de complétude survivent à la sauvegarde", () => {
+  freshState();
+  const prs = Array.from({ length: 130 }, (_, i) => ({
+    n: i + 1, title: `PR ${i + 1}`, url: `https://github.com/alice/repo/pull/${i + 1}`,
+    repo: "alice/repo", at: new Date(Date.UTC(2026, 11, 19) - i * 60000).toISOString()
+  }));
+  const restored = t.normalizeState({ sync: { at: Date.now(), user: "alice", data: {
+    mergedPrs: 130, prs, historyComplete: true, historyStale: false, bestStars: 0, bestRepo: ""
+  } } });
+  equal(restored.sync.data.prs.length, 130, "les PR au-delà de 100 sont conservées");
+  equal([restored.sync.data.historyComplete, restored.sync.data.historyStale], [true, false], "complétude conservée après rechargement");
+  freshState();
+});
+
 test("Historique P1-1 : pagination par date de fusion et PR ancienne fusionnée récemment", async () => {
   freshState();
   const realFetch = w.fetch;

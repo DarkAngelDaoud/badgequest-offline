@@ -50,13 +50,17 @@ const cleanDay = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : nul
 const cleanGithubUrl = (v) => (/^https:\/\/github\.com\//.test(String(v)) ? String(v) : "");
 
 /* Chiffres lus sur GitHub (synchro et amis suivis). */
+const MAX_SAVED_PR_HISTORY = 5000;
+
 function cleanStats(d) {
   if (!isObj(d)) return null;
   const prs = d.prs === null ? null : (Array.isArray(d.prs) ? d.prs : [])
     .filter((p) => isObj(p) && cleanGithubUrl(p.url) && Number.isFinite(Date.parse(p.at)))
-    .slice(0, 100)
+    .slice(0, MAX_SAVED_PR_HISTORY)
     .map((p) => ({ n: cleanCount(p.n), title: cleanText(p.title, 140), url: cleanGithubUrl(p.url), repo: cleanText(p.repo), at: String(p.at) }));
   const out = Object.assign({}, d, { mergedPrs: d.mergedPrs == null ? null : cleanCount(d.mergedPrs), bestStars: cleanCount(d.bestStars), bestRepo: cleanText(d.bestRepo), prs });
+  if ("historyComplete" in d) out.historyComplete = d.historyComplete === true;
+  if ("historyStale" in d) out.historyStale = d.historyStale === true;
   if ("quickUrl" in d) out.quickUrl = cleanGithubUrl(d.quickUrl);
   if ("projectStars" in d) out.projectStars = d.projectStars == null ? null : cleanCount(d.projectStars);
   if ("coCommits" in d) out.coCommits = d.coCommits == null ? null : cleanCount(d.coCommits);

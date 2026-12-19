@@ -40,6 +40,7 @@ async function ghGet(path) {
 const MERGED_HISTORY_DAYS = 126;
 const MERGED_SEARCH_PAGE_SIZE = 100;
 const MERGED_SEARCH_MAX_RESULTS = 1000;
+const MERGED_HISTORY_MAX_STORED = 5000;
 
 function utcDateStamp(date) {
   return date.toISOString().slice(0, 10);
@@ -99,6 +100,7 @@ async function fetchMergedHistory(user, now = new Date()) {
     await collect(start, end);
     const prs = compactPrs(items);
     if (prs.length !== items.length) throw new SyncError(T("Certaines PR fusionnées n'ont pas de date ou de lien vérifiable."), "incomplete");
+    if (prs.length > MERGED_HISTORY_MAX_STORED) throw new SyncError(T("Historique trop volumineux pour être enregistré de façon fiable."), "incomplete");
     return { complete: true, prs };
   } catch (error) {
     return { complete: false, prs: null, error };
@@ -175,7 +177,7 @@ function compactPrs(items) {
       return {
         n: Number(it.number) || 0,
         title: String(it.title || "").slice(0, 140),
-        url: /^https:\/\/github\\.com\\//.test(url) ? url : "",
+        url: /^https:\/\/github\.com\//.test(url) ? url : "",
         repo,
         at: (it.pull_request && it.pull_request.merged_at) || it.closed_at || null
       };
