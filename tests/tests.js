@@ -768,6 +768,13 @@ test("Synchro partielle : un 403 en page 2 conserve la page 1 et masque la prév
 test("Historique : 131 PR paginées, 72 et 59 par semaine, conservées après normalisation", async () => {
   freshState();
   t.state.user = "alice";
+  const now = new Date();
+  const currentMonday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  currentMonday.setDate(currentMonday.getDate() - ((currentMonday.getDay() + 6) % 7));
+  const previousMonday = new Date(currentMonday);
+  previousMonday.setDate(previousMonday.getDate() - 7);
+  currentMonday.setHours(12, 0, 0, 0);
+  previousMonday.setHours(12, 0, 0, 0);
   const makePr = (n, at) => ({
     number: n, title: `PR ${n}`,
     html_url: `https://github.com/alice/repo/pull/${n}`,
@@ -776,8 +783,8 @@ test("Historique : 131 PR paginées, 72 et 59 par semaine, conservées après no
     pull_request: { merged_at: at }
   });
   const items = [
-    ...Array.from({ length: 72 }, (_, i) => makePr(i + 1, "2026-12-14T12:00:00Z")),
-    ...Array.from({ length: 59 }, (_, i) => makePr(i + 73, "2026-12-07T12:00:00Z"))
+    ...Array.from({ length: 72 }, (_, i) => makePr(i + 1, currentMonday.toISOString())),
+    ...Array.from({ length: 59 }, (_, i) => makePr(i + 73, previousMonday.toISOString()))
   ];
   const reply = (body) => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => body });
   const realFetch = w.fetch;
@@ -799,7 +806,7 @@ test("Historique : 131 PR paginées, 72 et 59 par semaine, conservées après no
     equal([d.mergedPrs, d.prs.length, d.historyFetched, d.historyTotal, d.prsComplete], [131, 131, 131, 131, true], "deux pages intégralement lues");
     const restored = t.normalizeState(JSON.parse(JSON.stringify(t.state)));
     equal(restored.sync.data.prs.length, 131, "les 131 PR survivent à normalizeState");
-    equal(t.weeklyCounts(restored.sync.data.prs, new Date("2026-12-19T12:00:00Z")).slice(-2).map((x) => x.count), [59, 72], "répartition hebdomadaire exacte");
+    equal(t.weeklyCounts(restored.sync.data.prs, now).slice(-2).map((x) => x.count), [59, 72], "répartition hebdomadaire exacte");
     t.state = restored;
     t.renderSync();
     assert($("chart-summary").textContent.includes("131 sur 8 semaines"), "le graphique utilise tout l'échantillon chargé");
