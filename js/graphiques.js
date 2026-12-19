@@ -45,14 +45,20 @@ function renderChart() {
   const max = Math.max(1, ...weeks.map((w) => w.count));
   const total = weeks.reduce((a, w) => a + w.count, 0);
   const thisWeek = weeks[weeks.length - 1].count;
-  const historyNote = s.data.historyStale
-    ? T("Historique complet conservé depuis la synchronisation précédente.")
-    : s.data.prsComplete === false
-      ? T("Graphique partiel : {loaded}/{total} résultats lus sur les 18 dernières semaines.", {
-        loaded: Number(s.data.historyFetched) || prs.length,
-        total: s.data.historyTotal == null ? "?" : s.data.historyTotal
-      })
-      : T("Historique limité aux 18 dernières semaines.");
+  const partialStale = s.data.historyStale && s.data.prsComplete === false;
+  const historyNote = partialStale
+    ? T("Graphique partiel conservé depuis la synchronisation précédente : {loaded}/{total} résultats lus.", {
+      loaded: Number(s.data.historyFetched) || prs.length,
+      total: s.data.historyTotal == null ? "?" : s.data.historyTotal
+    })
+    : s.data.historyStale
+      ? T("Historique complet conservé depuis la synchronisation précédente.")
+      : s.data.prsComplete === false
+        ? T("Graphique partiel : {loaded}/{total} résultats lus sur les 18 dernières semaines.", {
+          loaded: Number(s.data.historyFetched) || prs.length,
+          total: s.data.historyTotal == null ? "?" : s.data.historyTotal
+        })
+        : T("Historique limité aux 18 dernières semaines.");
   summary.textContent = T("{a} cette semaine • {b} sur {w} semaines", { a: thisWeek, b: total, w: CHART_WEEKS }) + " • " + historyNote;
 
   // Graduation « ronde » de l'axe vertical
@@ -213,14 +219,20 @@ function renderCalendar() {
     months.appendChild(m);
   }
   renderContribStreak(byDay);
-  const historyNote = s.data.historyStale
-    ? T("Historique complet conservé depuis la synchronisation précédente.")
-    : s.data.prsComplete === false
-      ? T("Données partielles : {loaded}/{total} résultats lus ; série et record provisoires.", {
-        loaded: Number(s.data.historyFetched) || prs.length,
-        total: s.data.historyTotal == null ? "?" : s.data.historyTotal
-      })
-      : T("Série et record calculés sur les 18 dernières semaines.");
+  const partialStale = s.data.historyStale && s.data.prsComplete === false;
+  const historyNote = partialStale
+    ? T("Données partielles conservées depuis la synchronisation précédente : {loaded}/{total} résultats lus ; série et record provisoires.", {
+      loaded: Number(s.data.historyFetched) || prs.length,
+      total: s.data.historyTotal == null ? "?" : s.data.historyTotal
+    })
+    : s.data.historyStale
+      ? T("Historique complet conservé depuis la synchronisation précédente.")
+      : s.data.prsComplete === false
+        ? T("Données partielles : {loaded}/{total} résultats lus ; série et record provisoires.", {
+          loaded: Number(s.data.historyFetched) || prs.length,
+          total: s.data.historyTotal == null ? "?" : s.data.historyTotal
+        })
+        : T("Série et record calculés sur les 18 dernières semaines.");
   const summary = T("{n} jours avec au moins une PR fusionnée sur les {w} dernières semaines", { n: active, w: CAL_WEEKS }) + " • " + historyNote;
   $("cal-summary").textContent = summary;
   grid.setAttribute("aria-label", summary);
