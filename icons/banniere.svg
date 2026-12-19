@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 240" role="img" aria-labelledby="t"><title id="t">BadgeQuest Offline</title><style>
+text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:#fff}.t1{font-size:56px;font-weight:800;animation:m .7s .2s both}.t2{font-size:25px;fill:#C9DDEC;animation:m .7s .6s both}
+.l{fill:none;stroke:#18B169;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100;animation:d 1.4s .7s ease-in-out both}.o{animation:o .4s 2s both}
+.h{animation:h 2.4s .6s ease-in-out 3}.f{transform-box:fill-box;transform-origin:50% 50%;animation:f .9s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes m{from{opacity:0;transform:translateY(16px)}}@keyframes d{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}@keyframes o{from{opacity:0}}@keyframes h{50%{transform:translateY(-34px)}}@keyframes f{from{opacity:0;transform:scale(.3) rotate(-40deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style><rect width="1000" height="240" rx="22" fill="#054571"/><g class="f"><path d="M830 34L905 77V163L830 206 755 163V77Z" fill="#E39A0B"/><path d="M830 56L886 88V152L830 184 774 152V88Z" fill="#FFC94D"/></g><path class="l" pathLength="100" style="stroke:#054571;stroke-width:12" d="M803 122L823 142 860 100"/><text class="t1" x="46" y="114">BadgeQuest Offline</text><text class="t2" x="46" y="160">Quêtes, badges et séries, sans internet</text></svg>

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: ▶️ Ouvrir l'appli en ligne / Open the app
+    url: https://darkangeldaoud.github.io/badgequest-offline/
+    about: Essaie la dernière version avant de signaler un bug. Try the latest version first.
+  - name: 🤝 Guide pour contribuer / Contributing guide
+    url: https://github.com/DarkAngelDaoud/badgequest-offline/blob/main/CONTRIBUTING.md
+    about: Comment proposer une modification. How to propose a change.

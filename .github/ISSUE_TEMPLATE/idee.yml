@@ -1,0 +1,34 @@
+name: 💡 Proposer une idée / Suggest an idea
+description: Une amélioration ou une nouvelle fonction. An improvement or a new feature.
+title: "Idée : "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Toutes les idées sont les bienvenues, même petites !
+        *All ideas are welcome, in French or English.*
+  - type: textarea
+    id: idee
+    attributes:
+      label: Mon idée / My idea
+      description: Décris ce que tu aimerais voir dans BadgeQuest.
+    validations:
+      required: true
+  - type: textarea
+    id: pourquoi
+    attributes:
+      label: Pourquoi ce serait utile / Why it would help
+      description: Quel problème ça règle, ou quel badge ça aide à débloquer ?
+    validations:
+      required: true
+  - type: dropdown
+    id: aide
+    attributes:
+      label: Veux-tu la coder ? / Do you want to build it?
+      options:
+        - Oui, je veux bien m'en occuper / Yes, I'd like to
+        - Oui, avec un peu d'aide / Yes, with some help
+        - Non, c'est juste une idée / No, just an idea
+    validations:
+      required: true
