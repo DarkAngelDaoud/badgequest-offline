@@ -37,53 +37,143 @@ async function ghGet(path) {
   return res.json();
 }
 
-async function fetchGithubStats(user) {
+const HISTORY_WEEKS = 18;
+const HISTORY_PAGE_SIZE = 100;
+const HISTORY_MAX_PAGES = 3;
+
+/* Début de la fenêtre locale : lundi de la première des 18 semaines affichées. */
+function historyWindowStart(now = new Date()) {
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7) - 7 * (HISTORY_WEEKS - 1));
+  return start;
+}
+
+function localDayKey(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+async function fetchGithubStats(user, now = new Date()) {
   const u = encodeURIComponent(user);
-  const q = (s) => encodeURIComponent(s).replace(/%20/g, "+");
-  // 1. PR fusionnées (Pull Shark) + les 100 plus récentes pour l'historique
-  const merged = await ghGet(`/search/issues?q=${q(`author:${user} type:pr is:merged`)}&per_page=100&sort=created&order=desc`);
+  const q = (value) => encodeURIComponent(value).replace(/%20/g, "+");
+
+  // Le total Pull Shark est global et indépendant de l'historique limité à 18 semaines.
+  const merged = await ghGet(`/search/issues?q=${q(`author:${user} type:pr is:merged`)}&per_page=1`);
   const mergedComplete = merged.incomplete_results !== true;
   const mergedPrs = mergedComplete ? Number(merged.total_count) || 0 : null;
-  const prs = mergedComplete ? compactPrs(merged.items) : null;
-  // 2. Étoiles du meilleur dépôt (Starstruck)
-  const repos = await ghGet(`/users/${u}/repos?per_page=100&type=owner&sort=updated`);
-  let best = { stars: 0, name: "" };
-  (Array.isArray(repos) ? repos : []).forEach((r) => {
-    if (r && r.stargazers_count > best.stars) best = { stars: r.stargazers_count, name: String(r.name || "") };
-  });
-  // 3. Issue ou PR fermée moins de 5 min après son ouverture (Quickdraw)
-  const closed = await ghGet(`/search/issues?q=${q(`author:${user} is:closed`)}&per_page=100&sort=created&order=desc`);
-  const closedComplete = closed.incomplete_results !== true;
-  const quick = closedComplete ? (closed.items || []).find((it) => it.closed_at && (Date.parse(it.closed_at) - Date.parse(it.created_at)) < 5 * 60 * 1000) : null;
-  // 4. Étoiles du projet BadgeQuest (pour le bouton « Mettre une étoile »)
+
+  // L'API Search trie par date de création par défaut : le filtre merged: est nécessaire
+  // pour ne pas perdre une ancienne PR fusionnée récemment. Une journée de marge absorbe
+  // les différences UTC/heure locale ; le filtre exact est ensuite appliqué localement.
+  const windowStart = historyWindowStart(now);
+  const queryStart = new Date(windowStart);
+  queryStart.setDate(queryStart.getDate() - 1);
+  const since = localDayKey(queryStart);
+  const historyQuery = `author:${user} type:pr is:merged merged:>=${since}`;
+  let historyTotal = null;
+  let historyFetched = 0;
+  let prsComplete = true;
+  const historyItems = [];
+
+  for (let page = 1; page <= HISTORY_MAX_PAGES; page++) {
+    let result;
+    try {
+      result = await ghGet(`/search/issues?q=${q(historyQuery)}&per_page=${HISTORY_PAGE_SIZE}&page=${page}&sort=created&order=desc`);
+    } catch (e) {
+      // Conserver les pages déjà lues ; si aucune page n'a été lue, l'historique reste inconnu.
+      prsComplete = false;
+      if (page === 1) historyTotal = null;
+      break;
+    }
+    if (page === 1) {
+      const count = Number(result.total_count);
+      historyTotal = result.incomplete_results !== true && Number.isFinite(count) ? Math.max(0, count) : null;
+    }
+    if (!Array.isArray(result.items)) {
+      prsComplete = false;
+      historyTotal = null;
+      break;
+    }
+    const items = result.items;
+    historyItems.push(...items);
+    historyFetched += items.length;
+    if (result.incomplete_results === true) {
+      prsComplete = false;
+      historyTotal = null;
+      break;
+    }
+    if (historyFetched >= historyTotal) break;
+    if (items.length < HISTORY_PAGE_SIZE) {
+      prsComplete = false;
+      break;
+    }
+    if (page === HISTORY_MAX_PAGES) prsComplete = false;
+  }
+  if (historyTotal != null && historyFetched < historyTotal) prsComplete = false;
+
+  const compacted = compactPrs(historyItems).filter((pr) => Date.parse(pr.at) >= windowStart.getTime());
+  const prs = historyFetched === 0 && !prsComplete ? null : compacted;
+
+  // Les autres métriques restent indépendantes : leur indisponibilité ne doit pas effacer l'historique déjà lu.
+  let bestStars = null, bestRepo = null;
+  try {
+    const repos = await ghGet(`/users/${u}/repos?per_page=100&type=owner&sort=updated`);
+    const best = { stars: 0, name: "" };
+    (Array.isArray(repos) ? repos : []).forEach((r) => {
+      if (r && Number(r.stargazers_count) > best.stars) {
+        best.stars = Number(r.stargazers_count);
+        best.name = String(r.name || "");
+      }
+    });
+    bestStars = best.stars;
+    bestRepo = best.name;
+  } catch (e) {
+    // Facultatif : la valeur précédente sera conservée si elle existe.
+  }
+
+  let quickdraw = null, quickUrl = null;
+  try {
+    const closed = await ghGet(`/search/issues?q=${q(`author:${user} is:closed`)}&per_page=100&sort=created&order=desc`);
+    if (closed.incomplete_results !== true) {
+      const quick = (closed.items || []).find((it) => it.closed_at && (Date.parse(it.closed_at) - Date.parse(it.created_at)) < 5 * 60 * 1000);
+      quickdraw = !!quick;
+      quickUrl = quick ? String(quick.html_url || "") : "";
+    }
+  } catch (e) {
+    // Facultatif : ne pas transformer une erreur en faux « non ».
+  }
+
   let projectStars = null;
   try {
     const p = await ghGet(`/repos/${PROJECT_REPO}`);
     projectStars = Number(p.stargazers_count);
     if (!Number.isFinite(projectStars)) projectStars = null;
   } catch (e) {
-    // Cette statistique est facultative : une erreur ne doit pas annuler les métriques déjà lues.
+    // Cette statistique est facultative.
   }
-  // 5. Commits avec une ligne Co-authored-by (Pair Extraordinaire, estimation)
+
   let coCommits = null;
   try {
     const co = await ghGet(`/search/commits?q=${q(`author:${user} co-authored-by`)}&per_page=100`);
     if (co.incomplete_results !== true) coCommits = countHumanCoCommits(co.items);
   } catch (e) {
-    // Cette estimation est facultative : garder sa dernière valeur connue en cas d'erreur.
+    // Cette estimation est facultative.
   }
+
   return {
     mergedPrs,
     prs,
-    bestStars: best.stars,
-    bestRepo: best.name,
-    quickdraw: closedComplete ? !!quick : null,
-    quickUrl: closedComplete ? (quick ? String(quick.html_url || "") : "") : null,
+    prsComplete,
+    historyTotal,
+    historyFetched,
+    historySince: localDayKey(windowStart),
+    bestStars,
+    bestRepo,
+    quickdraw,
+    quickUrl,
     projectStars,
     coCommits
   };
 }
-
 /* Compte les commits co-écrits avec une vraie personne : les assistants IA et les robots ne donnent pas le badge. */
 const NOT_HUMAN = /\[bot\]|noreply@anthropic\.com|copilot|cursoragent|@openai\.com|aider\.chat|devin-ai/i;
 function countHumanCoCommits(items) {
@@ -96,6 +186,7 @@ function countHumanCoCommits(items) {
 
 /* Garde l'essentiel de chaque PR (titre, lien, dépôt, date de fusion) pour l'historique. */
 function compactPrs(items) {
+  const seen = new Set();
   return (Array.isArray(items) ? items : [])
     .map((it) => {
       const repo = String(it.repository_url || "").split("/repos/")[1] || "";
@@ -108,7 +199,11 @@ function compactPrs(items) {
         at: (it.pull_request && it.pull_request.merged_at) || it.closed_at || it.created_at || null
       };
     })
-    .filter((p) => p.url && p.at)
+    .filter((p) => {
+      if (!p.url || !Number.isFinite(Date.parse(p.at)) || seen.has(p.url)) return false;
+      seen.add(p.url);
+      return true;
+    })
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 
@@ -127,7 +222,18 @@ function renderHistory() {
   const info = $("pr-info");
   list.innerHTML = "";
   const s = state.sync || {};
-  if (s.data && s.data.mergedPrs == null) {
+  const d = s.data;
+  if (!d) {
+    const li = document.createElement("li");
+    li.className = "empty";
+    li.textContent = T("Clique sur « 🔄 Synchroniser » pour voir tes dernières PR fusionnées.");
+    list.appendChild(li);
+    more.classList.add("hidden");
+    info.textContent = "";
+    return;
+  }
+  const prs = Array.isArray(d.prs) ? d.prs : null;
+  if (!prs) {
     const li = document.createElement("li");
     li.className = "empty";
     li.textContent = T("Historique indisponible : réponse GitHub incomplète. Réessaie la synchronisation.");
@@ -136,18 +242,40 @@ function renderHistory() {
     info.textContent = "";
     return;
   }
-  const prs = s.data && Array.isArray(s.data.prs) ? s.data.prs : null;
-  if (!prs || !prs.length) {
+
+  const complete = d.prsComplete !== false;
+  const historyNote = d.historyStale
+    ? T("Historique complet conservé depuis la synchronisation précédente.")
+    : !complete
+      ? T("Historique partiel : {loaded}/{total} résultats lus sur les 18 dernières semaines. Réessaie la synchronisation.", {
+        loaded: Number(d.historyFetched) || prs.length,
+        total: d.historyTotal == null ? "?" : String(d.historyTotal)
+      })
+      : T("Historique limité aux 18 dernières semaines.");
+  if (d.historyStale || !complete) {
     const li = document.createElement("li");
     li.className = "empty";
-    li.textContent = prs
-      ? T("Aucune PR fusionnée trouvée pour ce pseudo.")
-      : T("Clique sur « 🔄 Synchroniser » pour voir tes dernières PR fusionnées.");
+    li.textContent = historyNote;
     list.appendChild(li);
+  }
+
+  if (!prs.length) {
+    if (complete) {
+      const li = document.createElement("li");
+      li.className = "empty";
+      li.textContent = d.mergedPrs == null
+        ? T("Aucune PR fusionnée dans les 18 dernières semaines ; total global inconnu.")
+        : Number(d.mergedPrs) > 0
+          ? T("Aucune PR fusionnée au cours des 18 dernières semaines. Total global : {total}.", { total: d.mergedPrs })
+          : T("Aucune PR fusionnée trouvée pour ce pseudo.");
+      list.appendChild(li);
+    }
     more.classList.add("hidden");
-    info.textContent = "";
+    const totalLabel = d.mergedPrs == null ? "" : T(Number(d.mergedPrs) === 1 ? "{n} PR fusionnée au total" : "{n} PR fusionnées au total", { n: d.mergedPrs });
+    info.textContent = totalLabel + (s.user ? T(" pour {user}", { user: s.user }) : "") + (d.historyStale ? " • " + historyNote : "");
     return;
   }
+
   const shown = historyExpanded ? prs.slice(0, 30) : prs.slice(0, HISTORY_SHORT);
   shown.forEach((p) => {
     const li = document.createElement("li");
@@ -168,11 +296,10 @@ function renderHistory() {
   more.classList.toggle("hidden", prs.length <= HISTORY_SHORT);
   more.textContent = historyExpanded ? T("Afficher moins") : T("Afficher plus ({n})", { n: Math.min(prs.length, 30) });
   more.setAttribute("aria-expanded", String(historyExpanded));
-  const total = s.data.mergedPrs || prs.length;
-  info.textContent = T(total > 1 ? "{n} PR fusionnées au total" : "{n} PR fusionnée au total", { n: total }) + (s.user ? T(" pour {user}", { user: s.user }) : "")
-    + (total > 100 ? T(" (liste et graphiques : les 100 plus récentes)") : "");
+  const total = d.mergedPrs == null ? "?" : d.mergedPrs;
+  const totalLabel = T(Number(total) === 1 ? "{n} PR fusionnée au total" : "{n} PR fusionnées au total", { n: total });
+  info.textContent = totalLabel + (s.user ? T(" pour {user}", { user: s.user }) : "") + " • " + historyNote;
 }
-
 /* Où en est chaque badge : 0 = pas obtenu, 1 = obtenu (ou palier de base), 2+ = Bronze, Argent, Or. */
 function badgeLevels() {
   const levels = {};
@@ -289,7 +416,7 @@ function applySync(data) {
     addLog(T("💡 Tu as des PR fusionnées : si l'une l'a été sans revue, coche YOLO."));
   }
   state.sync = { at: Date.now(), user: state.user, data, error: null };
-  addLog(T("🔄 Synchro GitHub : {n} PR fusionnées, ⭐ {stars} max", { n: data.mergedPrs == null ? "?" : data.mergedPrs, stars: data.bestStars }));
+  addLog(T("🔄 Synchro GitHub : {n} PR fusionnées, ⭐ {stars} max", { n: knownCountText(data.mergedPrs), stars: knownCountText(data.bestStars) }));
   afterProgressChange(before);
   const found = newBadges(levelsBefore, badgeLevels());
   // Première synchro : on rattrape tout l'historique d'un coup, ce n'est pas une « nouveauté ».
@@ -328,9 +455,18 @@ async function syncGithub(manual = false) {
     const previous = state.sync && state.sync.data &&
       slug(state.sync.user).toLowerCase() === user.toLowerCase() ? state.sync.data : null;
     if (previous) {
-      ["mergedPrs", "prs", "quickdraw", "quickUrl", "projectStars", "coCommits"].forEach((key) => {
+      ["mergedPrs", "bestStars", "bestRepo", "quickdraw", "quickUrl", "projectStars", "coCommits"].forEach((key) => {
         if (data[key] == null && previous[key] != null) data[key] = previous[key];
       });
+      // Un nouvel échantillon partiel ne remplace jamais le dernier historique complet du même compte.
+      if (data.prsComplete !== true && previous.prsComplete === true && Array.isArray(previous.prs)) {
+        data.prs = previous.prs;
+        data.prsComplete = true;
+        data.historyTotal = previous.historyTotal == null ? previous.prs.length : previous.historyTotal;
+        data.historyFetched = previous.historyFetched == null ? previous.prs.length : previous.historyFetched;
+        data.historySince = previous.historySince || data.historySince;
+        data.historyStale = true;
+      }
     }
     if (ask) askAccount(data); else applySync(data);
     syncPending = false;
@@ -429,7 +565,7 @@ function renderSync() {
     chips.appendChild(el);
   };
   add("pull_shark", T("PR fusionnées"), d.mergedPrs == null ? "?" : String(d.mergedPrs));
-  add("starstruck", d.bestRepo ? T("étoiles max ({repo})", { repo: d.bestRepo }) : T("étoiles max"), String(d.bestStars));
+  add("starstruck", d.bestRepo ? T("étoiles max ({repo})", { repo: d.bestRepo }) : T("étoiles max"), d.bestStars == null ? "?" : String(d.bestStars));
   add("quickdraw", T("Quickdraw repéré"), d.quickdraw ? "✓" : "✗");
   if (d.coCommits != null) add("pair_extraordinaire", T("commits co-écrits"), String(d.coCommits));
 }
@@ -439,7 +575,7 @@ function renderSync() {
 const FORECAST_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-function forecastPullShark(mergedPrs, prs, now = new Date()) {
+function forecastPullShark(mergedPrs, prs, now = new Date(), historyComplete = true) {
   const q = questById("pull_shark");
   const total = Math.max(0, Number(mergedPrs) || 0);
   const tierIdx = q.tiers.findIndex((v) => v > total);
@@ -453,7 +589,8 @@ function forecastPullShark(mergedPrs, prs, now = new Date()) {
   const recent = dates.filter((d) => d >= t - FORECAST_DAYS * DAY_MS).length;
   const perDay = recent / days;
   const remaining = target - total;
-  const out = { done: false, target, tier: tierIdx, remaining, perDay, date: null, days: null };
+  const out = { done: false, target, tier: tierIdx, remaining, perDay, date: null, days: null, incomplete: !historyComplete };
+  if (!historyComplete) return out;
   if (perDay > 0) {
     out.days = Math.ceil(remaining / perDay);
     out.date = new Date(t + out.days * DAY_MS);
@@ -469,10 +606,16 @@ function renderForecast() {
   const known = !!d && d.mergedPrs != null;
   el.classList.toggle("hidden", !known);
   if (!known) return;
-  const f = forecastPullShark(d.mergedPrs, d.prs);
+  const f = forecastPullShark(d.mergedPrs, d.prs, new Date(), d.prsComplete !== false);
   if (f.done) { el.textContent = T("🏆 Pull Shark Or atteint : le palier maximum !"); return; }
   const name = `Pull Shark ${f.tier ? tierName(f.tier) : ""}`.trim();
   const head = T("📈 {name} ({target} PR) : encore {n} PR", { name, target: f.target, n: f.remaining });
+  if (f.incomplete) {
+    const loaded = Number(d.historyFetched) || (Array.isArray(d.prs) ? d.prs.length : 0);
+    const total = d.historyTotal == null ? "?" : String(d.historyTotal);
+    el.textContent = head + T(". Prévision masquée : historique partiel ({loaded}/{total} résultats lus).", { loaded, total });
+    return;
+  }
   if (!f.date) { el.textContent = head + T(". Fusionne une PR pour lancer la prévision."); return; }
   const pace = f.perDay >= 1 ? T("≈ {n} PR/jour", { n: decimal(f.perDay) }) : T("≈ {n} PR/semaine", { n: decimal(f.perDay * 7) });
   const when = f.days <= 1 ? T("dès demain") : T("vers le {date}", { date: formatDay(f.date.toISOString()) });

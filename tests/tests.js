@@ -609,7 +609,7 @@ test("Prévision : date estimée pour Pull Shark Argent", () => {
   equal(t.forecastPullShark(10, [], now).date, null, "aucune PR récente : pas de date");
   equal(t.forecastPullShark(10, [], now).target, 16, "Bronze visé");
   equal(t.forecastPullShark(2000, [], now).done, true, "Or atteint");
-  t.state.sync = { at: Date.now(), user: "x", data: { mergedPrs: 68, bestStars: 0, prs: prs(60, 30).map(() => ({ at: new Date().toISOString() })) } };
+  t.state.sync = { at: Date.now(), user: "x", data: { mergedPrs: 68, bestStars: 0, prsComplete: true, prs: prs(60, 30).map(() => ({ at: new Date().toISOString() })) } };
   t.renderSync();
   assert(!$("forecast").classList.contains("hidden"), "prévision affichée");
   assert($("forecast").textContent.includes("Pull Shark Argent (128 PR)"), $("forecast").textContent);
@@ -724,81 +724,345 @@ test("Première synchro incomplète : inconnu cohérent sur tous les écrans", a
   freshState();
 });
 
-test("Synchro partielle : un 403 sur les appels facultatifs garde les 40 PR déjà lues", async () => {
+test("Synchro partielle : un 403 en page 2 conserve la page 1 et masque la prévision", async () => {
   freshState();
   t.state.user = "alice";
-  t.state.sync = { at: Date.now() - 120000, user: "alice", data: {
-    mergedPrs: 35, prs: [], bestStars: 4, bestRepo: "ancien",
-    quickdraw: false, quickUrl: "", projectStars: 9, coCommits: 4
-  } };
-  t.state.counts.pull_shark = 35;
-  t.state.counts.starstruck = 4;
   const reply = (body, status = 200) => ({
     ok: status >= 200 && status < 300, status,
     headers: { get: () => null }, json: async () => body
   });
-  const mergedItems = Array.from({ length: 40 }, (_, i) => ({
-    number: i + 1, title: `PR ${i + 1}`,
-    html_url: `https://github.com/alice/repo/pull/${i + 1}`,
+  const makePrs = (start, count) => Array.from({ length: count }, (_, i) => ({
+    number: start + i, title: `PR ${start + i}`,
+    html_url: `https://github.com/alice/repo/pull/${start + i}`,
     repository_url: "https://api.github.com/repos/alice/repo",
-    pull_request: { merged_at: new Date(Date.now() - i * 1000).toISOString() }
+    pull_request: { merged_at: new Date(Date.now() - (start + i) * 1000).toISOString() }
   }));
-  let issueSearch = 0;
   const realFetch = w.fetch;
   w.fetch = async (url) => {
-    if (url.includes("/search/issues")) {
-      issueSearch++;
-      if (issueSearch === 1) return reply({ total_count: 40, items: mergedItems, incomplete_results: false });
-      const created = new Date(Date.now() - 60000).toISOString();
-      return reply({ total_count: 1, items: [{ created_at: created, closed_at: new Date().toISOString(), html_url: "https://github.com/alice/repo/issues/1" }], incomplete_results: false });
+    if (url.includes("/search/issues") && url.includes("merged%3A%3E%3D")) {
+      const page = Number((url.match(/[?&]page=(\d+)/) || [])[1] || 1);
+      if (page === 1) return reply({ total_count: 120, items: makePrs(1, 100), incomplete_results: false });
+      return reply({}, 403);
     }
-    if (url.includes("/users/alice/repos")) return reply([{ name: "repo", stargazers_count: 6 }]);
-    if (url.includes("/repos/DarkAngelDaoud/badgequest-offline")) return reply({}, 403);
-    if (url.includes("/search/commits")) return reply({}, 403);
+    if (url.includes("/search/issues") && url.includes("is%3Amerged")) return reply({ total_count: 120, items: [], incomplete_results: false });
+    if (url.includes("/search/issues")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    if (url.includes("/users/alice/repos")) return reply([]);
+    if (url.includes("/repos/DarkAngelDaoud/badgequest-offline")) return reply({ stargazers_count: 0 });
+    if (url.includes("/search/commits")) return reply({ total_count: 0, items: [], incomplete_results: false });
     throw new Error(`Requête inattendue : ${url}`);
   };
   try {
     await t.syncGithub(false);
-    equal([t.state.sync.data.mergedPrs, t.state.sync.data.prs.length], [40, 40], "PR lues conservées");
-    equal([t.state.sync.data.bestStars, t.state.sync.data.quickdraw], [6, true], "autres métriques conservées");
-    equal([t.state.sync.data.projectStars, t.state.sync.data.coCommits], [9, 4], "anciennes valeurs facultatives conservées");
+    const d = t.state.sync.data;
+    equal([d.mergedPrs, d.prs.length, d.historyFetched, d.historyTotal, d.prsComplete], [120, 100, 100, 120, false], "page 1 conservée et historique marqué partiel");
+    t.renderSync();
+    assert($("pr-list").textContent.includes("Historique partiel : 100/120"), "historique partiel annoncé");
+    assert($("forecast").textContent.includes("Prévision masquée"), "prévision datée désactivée");
+    assert(!t.forecastPullShark(120, d.prs, new Date(), false).date, "aucune date calculée sur données partielles");
   } finally {
     w.fetch = realFetch;
     freshState();
   }
 });
 
-test("Synchro : 130 → 5 → 130 et résultat incomplet ne régressent pas ni ne réannoncent un badge", async () => {
+test("Historique incomplet : un 403 en page 1 laisse l'état inconnu", async () => {
+  freshState();
+  t.state.user = "alice";
+  const reply = (body, status = 200) => ({ ok: status >= 200 && status < 300, status, headers: { get: () => null }, json: async () => body });
+  const realFetch = w.fetch;
+  w.fetch = async (url) => {
+    if (url.includes("/search/issues") && url.includes("merged%3A%3E%3D")) return reply({}, 403);
+    if (url.includes("/search/issues") && url.includes("is%3Amerged")) return reply({ total_count: 132, items: [], incomplete_results: false });
+    if (url.includes("/search/issues")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    if (url.includes("/users/alice/repos")) return reply({}, 403);
+    if (url.includes("/repos/DarkAngelDaoud/badgequest-offline")) return reply({ stargazers_count: 0 });
+    if (url.includes("/search/commits")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    throw new Error(`Requête inattendue : ${url}`);
+  };
+  try {
+    await t.syncGithub(false);
+    const d = t.state.sync.data;
+    equal([d.prs, d.prsComplete, d.historyTotal, d.historyFetched], [null, false, null, 0], "aucun tableau vide présenté comme un historique valide");
+    t.renderSync();
+    assert($("pr-list").textContent.includes("Historique indisponible"), "historique inconnu expliqué");
+    assert($("log-list").textContent.includes("⭐ ? max"), "étoiles inconnues affichées par ? dans le journal");
+    assert(!$("log-list").textContent.includes("null max"), "aucun null visible dans le journal");
+  } finally { w.fetch = realFetch; freshState(); }
+});
+
+test("Historique incomplet_results : le total affiché est 5/? et non 5/5", async () => {
+  freshState();
+  t.state.user = "alice";
+  const items = Array.from({ length: 5 }, (_, i) => ({
+    number: i + 1, title: `PR ${i + 1}`, html_url: `https://github.com/alice/repo/pull/${i + 1}`,
+    repository_url: "https://api.github.com/repos/alice/repo", pull_request: { merged_at: new Date().toISOString() }
+  }));
+  const reply = (body) => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => body });
+  const realFetch = w.fetch;
+  w.fetch = async (url) => {
+    if (url.includes("/search/issues") && url.includes("merged%3A%3E%3D")) return reply({ total_count: 5, items, incomplete_results: true });
+    if (url.includes("/search/issues") && url.includes("is%3Amerged")) return reply({ total_count: 132, items: [], incomplete_results: false });
+    if (url.includes("/search/issues")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    if (url.includes("/users/alice/repos")) return reply([]);
+    if (url.includes("/repos/DarkAngelDaoud/badgequest-offline")) return reply({ stargazers_count: 0 });
+    if (url.includes("/search/commits")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    throw new Error(`Requête inattendue : ${url}`);
+  };
+  try {
+    await t.syncGithub(false);
+    const d = t.state.sync.data;
+    equal([d.prs.length, d.prsComplete, d.historyTotal, d.historyFetched], [5, false, null, 5], "total inconnu après incomplete_results");
+    t.renderSync();
+    assert($("pr-list").textContent.includes("5/?"), "liste affiche 5/?");
+    assert($("chart-summary").textContent.includes("5/?"), "graphique affiche 5/?");
+    assert($("forecast").textContent.includes("Prévision masquée"), "prévision masquée sur historique partiel");
+  } finally { w.fetch = realFetch; freshState(); }
+});
+
+test("Synchro partielle : le dernier historique complet est conservé sur 403 ou incomplete_results", async () => {
   freshState();
   t.state.user = "alice";
   const makePrs = (n) => Array.from({ length: n }, (_, i) => ({
-    number: i + 1, title: `PR ${i + 1}`,
-    html_url: `https://github.com/alice/repo/pull/${i + 1}`,
+    n: i + 1, title: `PR ${i + 1}`, url: `https://github.com/alice/repo/pull/${i + 1}`,
+    repo: "alice/repo", at: new Date(Date.now() - i * 1000).toISOString()
+  }));
+  const previous = makePrs(132);
+  t.state.sync = { at: Date.now() - 120000, user: "alice", data: {
+    mergedPrs: 132, prs: previous, prsComplete: true, historyTotal: 132,
+    historyFetched: 132, historySince: "2026-08-16", historyStale: false,
+    bestStars: 4, bestRepo: "repo", quickdraw: false, quickUrl: "",
+    projectStars: 0, coCommits: 0
+  } };
+  const makeItems = (n) => Array.from({ length: n }, (_, i) => ({
+    number: i + 1, title: `PR ${i + 1}`, html_url: `https://github.com/alice/repo/pull/${i + 1}`,
     repository_url: "https://api.github.com/repos/alice/repo",
     pull_request: { merged_at: new Date(Date.now() - i * 1000).toISOString() }
   }));
-  const previousPrs = makePrs(130);
+  const reply = (body, status = 200) => ({ ok: status >= 200 && status < 300, status, headers: { get: () => null }, json: async () => body });
+  let mode = "403-first";
+  const realFetch = w.fetch;
+  w.fetch = async (url) => {
+    if (url.includes("/search/issues") && url.includes("merged%3A%3E%3D")) {
+      const page = Number((url.match(/[?&]page=(\d+)/) || [])[1] || 1);
+      if (mode === "403-first") return reply({}, 403);
+      if (mode === "incomplete") return reply({ total_count: 5, items: makeItems(5), incomplete_results: true });
+      if (page === 1) return reply({ total_count: 132, items: makeItems(100), incomplete_results: false });
+      return reply({}, 403);
+    }
+    if (url.includes("/search/issues") && url.includes("is%3Amerged")) return reply({ total_count: 132, items: [], incomplete_results: false });
+    if (url.includes("/search/issues")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    if (url.includes("/users/alice/repos")) return reply([]);
+    if (url.includes("/repos/DarkAngelDaoud/badgequest-offline")) return reply({ stargazers_count: 0 });
+    if (url.includes("/search/commits")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    throw new Error(`Requête inattendue : ${url}`);
+  };
+  try {
+    for (const nextMode of ["403-first", "incomplete", "403-second"]) {
+      mode = nextMode;
+      await t.syncGithub(false);
+      const d = t.state.sync.data;
+      equal([d.prs.length, d.prsComplete, d.historyTotal, d.historyFetched, d.historySince, d.historyStale],
+        [132, true, 132, 132, "2026-08-16", true], `${nextMode} : dernier historique complet conservé`);
+      t.renderSync();
+      assert($("chart-summary").textContent.includes("Historique complet conservé"), `${nextMode} : graphique signale l'ancien relevé`);
+      assert($("pr-list").textContent.includes("Historique complet conservé"), `${nextMode} : liste signale l'ancien relevé`);
+    }
+  } finally { w.fetch = realFetch; freshState(); }
+});
+
+test("Historique : singulier et séparation lisible dans le résumé", () => {
+  freshState();
+  t.state.sync = { at: Date.now(), user: "alice", data: {
+    mergedPrs: 1, prs: [{ n: 1, title: "PR", url: "https://github.com/alice/repo/pull/1", repo: "alice/repo", at: new Date().toISOString() }],
+    prsComplete: true, historyTotal: 1, historyFetched: 1
+  } };
+  t.renderSync();
+  const info = $("pr-info").textContent;
+  assert(info.includes("1 PR fusionnée au total"), "singulier correct");
+  assert(!info.includes("1 PR fusionnées"), "pas d'accord pluriel incorrect");
+  assert(info.includes("pour alice • Historique limité"), "séparateur présent après le pseudo");
+  freshState();
+});
+
+test("Historique : 131 PR paginées, 72 et 59 par semaine, conservées après normalisation", async () => {
+  freshState();
+  t.state.user = "alice";
+  const now = new Date();
+  const currentMonday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  currentMonday.setDate(currentMonday.getDate() - ((currentMonday.getDay() + 6) % 7));
+  const previousMonday = new Date(currentMonday);
+  previousMonday.setDate(previousMonday.getDate() - 7);
+  currentMonday.setHours(12, 0, 0, 0);
+  previousMonday.setHours(12, 0, 0, 0);
+  const makePr = (n, at) => ({
+    number: n, title: `PR ${n}`,
+    html_url: `https://github.com/alice/repo/pull/${n}`,
+    repository_url: "https://api.github.com/repos/alice/repo",
+    created_at: "2019-01-01T00:00:00Z",
+    pull_request: { merged_at: at }
+  });
+  const items = [
+    ...Array.from({ length: 72 }, (_, i) => makePr(i + 1, currentMonday.toISOString())),
+    ...Array.from({ length: 59 }, (_, i) => makePr(i + 73, previousMonday.toISOString()))
+  ];
+  const reply = (body) => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => body });
+  const realFetch = w.fetch;
+  w.fetch = async (url) => {
+    if (url.includes("/search/issues") && url.includes("merged%3A%3E%3D")) {
+      const page = Number((url.match(/[?&]page=(\d+)/) || [])[1] || 1);
+      return reply({ total_count: 131, items: items.slice((page - 1) * 100, page * 100), incomplete_results: false });
+    }
+    if (url.includes("/search/issues") && url.includes("is%3Amerged")) return reply({ total_count: 131, items: [], incomplete_results: false });
+    if (url.includes("/search/issues")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    if (url.includes("/users/alice/repos")) return reply([]);
+    if (url.includes("/repos/DarkAngelDaoud/badgequest-offline")) return reply({ stargazers_count: 0 });
+    if (url.includes("/search/commits")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    throw new Error(`Requête inattendue : ${url}`);
+  };
+  try {
+    await t.syncGithub(false);
+    const d = t.state.sync.data;
+    equal([d.mergedPrs, d.prs.length, d.historyFetched, d.historyTotal, d.prsComplete], [131, 131, 131, 131, true], "deux pages intégralement lues");
+    const restored = t.normalizeState(JSON.parse(JSON.stringify(t.state)));
+    equal(restored.sync.data.prs.length, 131, "les 131 PR survivent à normalizeState");
+    equal(t.weeklyCounts(restored.sync.data.prs, now).slice(-2).map((x) => x.count), [59, 72], "répartition hebdomadaire exacte");
+    t.state = restored;
+    t.renderSync();
+    assert($("chart-summary").textContent.includes("131 sur 8 semaines"), "le graphique utilise tout l'échantillon chargé");
+    assert($("cal-summary").textContent.includes("Série et record calculés sur les 18 dernières semaines"), "la portée du record est précisée");
+  } finally {
+    w.fetch = realFetch;
+    freshState();
+  }
+});
+
+test("Historique : 500 PR plafonnées à 300 et marquées partielles", async () => {
+  freshState();
+  t.state.user = "alice";
+  const makePrs = (start, count) => Array.from({ length: count }, (_, i) => ({
+    number: start + i, title: `PR ${start + i}`,
+    html_url: `https://github.com/alice/repo/pull/${start + i}`,
+    repository_url: "https://api.github.com/repos/alice/repo",
+    pull_request: { merged_at: new Date(Date.now() - (start + i) * 1000).toISOString() }
+  }));
+  const reply = (body) => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => body });
+  const realFetch = w.fetch;
+  w.fetch = async (url) => {
+    if (url.includes("/search/issues") && url.includes("merged%3A%3E%3D")) {
+      const page = Number((url.match(/[?&]page=(\d+)/) || [])[1] || 1);
+      return reply({ total_count: 500, items: makePrs((page - 1) * 100 + 1, 100), incomplete_results: false });
+    }
+    if (url.includes("/search/issues") && url.includes("is%3Amerged")) return reply({ total_count: 500, items: [], incomplete_results: false });
+    if (url.includes("/search/issues")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    if (url.includes("/users/alice/repos")) return reply([]);
+    if (url.includes("/repos/DarkAngelDaoud/badgequest-offline")) return reply({ stargazers_count: 0 });
+    if (url.includes("/search/commits")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    throw new Error(`Requête inattendue : ${url}`);
+  };
+  try {
+    await t.syncGithub(false);
+    const d = t.state.sync.data;
+    equal([d.mergedPrs, d.prs.length, d.historyFetched, d.historyTotal, d.prsComplete], [500, 300, 300, 500, false], "maximum de 300 et état partiel");
+    const restored = t.normalizeState(JSON.parse(JSON.stringify(t.state)));
+    equal([restored.sync.data.prs.length, restored.sync.data.prsComplete], [300, false], "300 PR et statut partiel persistés");
+    t.state = restored;
+    t.renderSync();
+    assert($("pr-list").textContent.includes("300/500"), "historique partiel explicite");
+    assert($("forecast").textContent.includes("Prévision masquée"), "pas de date de prévision");
+  } finally {
+    w.fetch = realFetch;
+    freshState();
+  }
+});
+
+test("Historique : PR anciennes et compte vide distingués", async () => {
+  freshState();
+  t.state.user = "alice";
+  let total = 1;
+  const reply = (body) => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => body });
+  const oldPr = {
+    number: 1, title: "Ancienne PR",
+    html_url: "https://github.com/alice/repo/pull/1",
+    repository_url: "https://api.github.com/repos/alice/repo",
+    pull_request: { merged_at: "2026-06-01T12:00:00Z" }
+  };
+  const realFetch = w.fetch;
+  w.fetch = async (url) => {
+    if (url.includes("/search/issues") && url.includes("merged%3A%3E%3D")) return reply({ total_count: total, items: total ? [oldPr] : [], incomplete_results: false });
+    if (url.includes("/search/issues") && url.includes("is%3Amerged")) return reply({ total_count: total, items: [], incomplete_results: false });
+    if (url.includes("/search/issues")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    if (url.includes("/users/alice/repos")) return reply([]);
+    if (url.includes("/repos/DarkAngelDaoud/badgequest-offline")) return reply({ stargazers_count: 0 });
+    if (url.includes("/search/commits")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    throw new Error(`Requête inattendue : ${url}`);
+  };
+  try {
+    await t.syncGithub(false);
+    t.renderSync();
+    assert($("pr-list").textContent.includes("Aucune PR fusionnée au cours des 18 dernières semaines"), "PR anciennes distinguées du compte vide");
+    assert(!$("pr-list").textContent.includes("Aucune PR fusionnée trouvée"), "ne pas annoncer zéro PR au total");
+    total = 0;
+    await t.syncGithub(false);
+    t.renderSync();
+    assert($("pr-list").textContent.includes("Aucune PR fusionnée trouvée"), "compte réellement vide");
+  } finally {
+    w.fetch = realFetch;
+    freshState();
+  }
+});
+
+test("Sauvegarde historique : ancienne liste de 100 non déclarée complète si le total est supérieur", () => {
+  freshState();
+  const prs = Array.from({ length: 100 }, (_, i) => ({
+    n: i + 1, title: `PR ${i + 1}`, url: `https://github.com/alice/repo/pull/${i + 1}`,
+    repo: "alice/repo", at: new Date(Date.now() - i * 1000).toISOString()
+  }));
+  const old = t.normalizeState({ sync: { at: Date.now(), user: "alice", data: { mergedPrs: 500, prs } } });
+  equal([old.sync.data.prs.length, old.sync.data.prsComplete], [100, false], "ancienne sauvegarde marquée incomplète");
+  const full = t.normalizeState({ sync: { at: Date.now(), user: "alice", data: {
+    mergedPrs: 3, prs: prs.slice(0, 3)
+  } } });
+  equal(full.sync.data.prsComplete, true, "ancienne sauvegarde intégrale reconnue");
+});
+
+
+test("Synchro : 130 → total temporairement incomplet → 130 sans régression", async () => {
+  freshState();
+  t.state.user = "alice";
+  const makePrs = (n, offset = 0) => Array.from({ length: n }, (_, i) => ({
+    number: i + offset + 1, title: `PR ${i + offset + 1}`,
+    html_url: `https://github.com/alice/repo/pull/${i + offset + 1}`,
+    repository_url: "https://api.github.com/repos/alice/repo",
+    pull_request: { merged_at: new Date(Date.now() - (i + offset) * 1000).toISOString() }
+  }));
   const previousAlert = { at: Date.now() - 60000, items: [{ id: "pull_shark", tier: 3 }], seen: true };
   t.state.completed = ["pull_shark"];
   t.state.counts.pull_shark = 130;
   t.state.sync = { at: Date.now() - 120000, user: "alice", data: {
-    mergedPrs: 130, prs: previousPrs, bestStars: 0, bestRepo: "",
+    mergedPrs: 130, prs: makePrs(130), prsComplete: true, bestStars: 0, bestRepo: "",
     quickdraw: false, quickUrl: "", projectStars: 0, coCommits: 0
   } };
   t.state.lastAlert = previousAlert;
-  const reply = (body) => ({
-    ok: true, status: 200, headers: { get: () => null }, json: async () => body
-  });
-  let issueSearch = 0, mergedRound = 0;
+  const reply = (body) => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => body });
+  let round = 0, historyRound = 0;
   const realFetch = w.fetch;
   w.fetch = async (url) => {
-    if (url.includes("/search/issues")) {
-      issueSearch++;
-      if (issueSearch % 2 === 0) return reply({ total_count: 0, items: [], incomplete_results: false });
-      const round = mergedRound++;
-      const counts = [130, 5, 130];
-      return reply({ total_count: counts[round], items: makePrs(counts[round]), incomplete_results: round === 1 });
+    if (url.includes("/search/issues") && url.includes("merged%3A%3E%3D")) {
+      const page = Number((url.match(/[?&]page=(\d+)/) || [])[1] || 1);
+      if (page === 1) historyRound = round - 1;
+      const count = [130, 5, 130][historyRound];
+      return reply({
+        total_count: count,
+        items: makePrs(Math.min(100, Math.max(0, count - (page - 1) * 100)), (page - 1) * 100),
+        incomplete_results: historyRound === 1
+      });
     }
+    if (url.includes("/search/issues") && url.includes("is%3Amerged")) {
+      const counts = [130, 5, 130];
+      const current = counts[round++];
+      return reply({ total_count: current, items: [], incomplete_results: round === 2 });
+    }
+    if (url.includes("/search/issues")) return reply({ total_count: 0, items: [], incomplete_results: false });
     if (url.includes("/users/alice/repos")) return reply([]);
     if (url.includes("/repos/DarkAngelDaoud/badgequest-offline")) return reply({ stargazers_count: 0 });
     if (url.includes("/search/commits")) return reply({ total_count: 0, items: [], incomplete_results: false });
@@ -807,16 +1071,17 @@ test("Synchro : 130 → 5 → 130 et résultat incomplet ne régressent pas ni n
   try {
     await t.syncGithub(false);
     await t.syncGithub(false);
+    equal([t.state.counts.pull_shark, t.state.sync.data.mergedPrs], [130, 130], "total temporairement inconnu conservé");
+    equal([t.state.sync.data.prs.length, t.state.sync.data.prsComplete, t.state.sync.data.historyStale], [130, true, true], "dernier historique complet conservé pendant le résultat partiel");
     await t.syncGithub(false);
     equal([t.state.counts.pull_shark, t.state.sync.data.mergedPrs], [130, 130], "compteur cumulé conservé");
-    equal(t.state.sync.data.prs.length, 130, "historique complet précédent conservé");
+    equal([t.state.sync.data.prs.length, t.state.sync.data.prsComplete], [130, true], "historique complet rétabli");
     equal(t.state.lastAlert, previousAlert, "aucune nouvelle alerte de palier");
   } finally {
     w.fetch = realFetch;
     freshState();
   }
 });
-
 /* ---------- Lancement ---------- */
 async function run() {
   await loadApp();
