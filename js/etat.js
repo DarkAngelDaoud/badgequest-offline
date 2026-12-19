@@ -54,9 +54,20 @@ function cleanStats(d) {
   if (!isObj(d)) return null;
   const prs = d.prs === null ? null : (Array.isArray(d.prs) ? d.prs : [])
     .filter((p) => isObj(p) && cleanGithubUrl(p.url) && Number.isFinite(Date.parse(p.at)))
-    .slice(0, 100)
+    .slice(0, 300)
     .map((p) => ({ n: cleanCount(p.n), title: cleanText(p.title, 140), url: cleanGithubUrl(p.url), repo: cleanText(p.repo), at: String(p.at) }));
-  const out = Object.assign({}, d, { mergedPrs: d.mergedPrs == null ? null : cleanCount(d.mergedPrs), bestStars: cleanCount(d.bestStars), bestRepo: cleanText(d.bestRepo), prs });
+  const legacyComplete = d.prsComplete == null && Array.isArray(prs) && d.mergedPrs != null
+    && Number(d.mergedPrs) === prs.length && Number(d.mergedPrs) <= 100;
+  const out = Object.assign({}, d, {
+    mergedPrs: d.mergedPrs == null ? null : cleanCount(d.mergedPrs),
+    bestStars: cleanCount(d.bestStars),
+    bestRepo: cleanText(d.bestRepo),
+    prs,
+    prsComplete: d.prsComplete === true || legacyComplete,
+    historyTotal: d.historyTotal == null ? (legacyComplete ? prs.length : null) : cleanCount(d.historyTotal),
+    historyFetched: d.historyFetched == null ? (Array.isArray(prs) ? prs.length : 0) : cleanCount(d.historyFetched),
+    historySince: cleanDay(d.historySince)
+  });
   if ("quickUrl" in d) out.quickUrl = cleanGithubUrl(d.quickUrl);
   if ("projectStars" in d) out.projectStars = d.projectStars == null ? null : cleanCount(d.projectStars);
   if ("coCommits" in d) out.coCommits = d.coCommits == null ? null : cleanCount(d.coCommits);
