@@ -17,6 +17,7 @@ const I18N_EN = {
   "Historique partiel : {loaded}/{total} résultats lus sur les 18 dernières semaines. Réessaie la synchronisation.": "Partial history: {loaded}/{total} results read over the last 18 weeks. Try syncing again.",
   "Aucune PR fusionnée au cours des 18 dernières semaines. Total global : {total}.": "No PRs merged in the last 18 weeks. All-time total: {total}.",
   "Aucune PR fusionnée dans les 18 dernières semaines ; total global inconnu.": "No PRs merged in the last 18 weeks; all-time total unknown.",
+  "Historique complet conservé depuis la synchronisation précédente.": "Complete history retained from the previous sync.",
   "Historique limité aux 18 dernières semaines.": "History limited to the last 18 weeks.",
   "Graphique partiel : {loaded}/{total} résultats lus sur les 18 dernières semaines.": "Partial chart: {loaded}/{total} results read over the last 18 weeks.",
   "Données partielles : {loaded}/{total} résultats lus ; série et record provisoires.": "Partial data: {loaded}/{total} results read; streak and record are provisional.",

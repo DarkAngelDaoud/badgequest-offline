@@ -79,16 +79,26 @@ async function fetchGithubStats(user, now = new Date()) {
     try {
       result = await ghGet(`/search/issues?q=${q(historyQuery)}&per_page=${HISTORY_PAGE_SIZE}&page=${page}&sort=created&order=desc`);
     } catch (e) {
-      // Conserver les pages déjà lues ; l'interface indiquera explicitement que l'échantillon est partiel.
+      // Conserver les pages déjà lues ; si aucune page n'a été lue, l'historique reste inconnu.
       prsComplete = false;
+      if (page === 1) historyTotal = null;
       break;
     }
-    if (page === 1) historyTotal = Math.max(0, Number(result.total_count) || 0);
-    const items = Array.isArray(result.items) ? result.items : [];
+    if (page === 1) {
+      const count = Number(result.total_count);
+      historyTotal = result.incomplete_results !== true && Number.isFinite(count) ? Math.max(0, count) : null;
+    }
+    if (!Array.isArray(result.items)) {
+      prsComplete = false;
+      historyTotal = null;
+      break;
+    }
+    const items = result.items;
     historyItems.push(...items);
     historyFetched += items.length;
     if (result.incomplete_results === true) {
       prsComplete = false;
+      historyTotal = null;
       break;
     }
     if (historyFetched >= historyTotal) break;
@@ -98,9 +108,10 @@ async function fetchGithubStats(user, now = new Date()) {
     }
     if (page === HISTORY_MAX_PAGES) prsComplete = false;
   }
-  if (historyFetched < historyTotal) prsComplete = false;
+  if (historyTotal != null && historyFetched < historyTotal) prsComplete = false;
 
-  const prs = compactPrs(historyItems).filter((pr) => Date.parse(pr.at) >= windowStart.getTime());
+  const compacted = compactPrs(historyItems).filter((pr) => Date.parse(pr.at) >= windowStart.getTime());
+  const prs = historyFetched === 0 && !prsComplete ? null : compacted;
 
   // Les autres métriques restent indépendantes : leur indisponibilité ne doit pas effacer l'historique déjà lu.
   let bestStars = null, bestRepo = null;
@@ -233,12 +244,18 @@ function renderHistory() {
   }
 
   const complete = d.prsComplete !== false;
-  if (!complete) {
+  const historyNote = d.historyStale
+    ? T("Historique complet conservé depuis la synchronisation précédente.")
+    : !complete
+      ? T("Historique partiel : {loaded}/{total} résultats lus sur les 18 dernières semaines. Réessaie la synchronisation.", {
+        loaded: Number(d.historyFetched) || prs.length,
+        total: d.historyTotal == null ? "?" : String(d.historyTotal)
+      })
+      : T("Historique limité aux 18 dernières semaines.");
+  if (d.historyStale || !complete) {
     const li = document.createElement("li");
     li.className = "empty";
-    const loaded = Number(d.historyFetched) || prs.length;
-    const total = d.historyTotal == null ? "?" : String(d.historyTotal);
-    li.textContent = T("Historique partiel : {loaded}/{total} résultats lus sur les 18 dernières semaines. Réessaie la synchronisation.", { loaded, total });
+    li.textContent = historyNote;
     list.appendChild(li);
   }
 
@@ -254,7 +271,8 @@ function renderHistory() {
       list.appendChild(li);
     }
     more.classList.add("hidden");
-    info.textContent = d.mergedPrs == null ? "" : T("{n} PR fusionnées au total", { n: d.mergedPrs }) + (s.user ? T(" pour {user}", { user: s.user }) : "");
+    const totalLabel = d.mergedPrs == null ? "" : T(Number(d.mergedPrs) === 1 ? "{n} PR fusionnée au total" : "{n} PR fusionnées au total", { n: d.mergedPrs });
+    info.textContent = totalLabel + (s.user ? T(" pour {user}", { user: s.user }) : "") + (d.historyStale ? " • " + historyNote : "");
     return;
   }
 
@@ -279,8 +297,8 @@ function renderHistory() {
   more.textContent = historyExpanded ? T("Afficher moins") : T("Afficher plus ({n})", { n: Math.min(prs.length, 30) });
   more.setAttribute("aria-expanded", String(historyExpanded));
   const total = d.mergedPrs == null ? "?" : d.mergedPrs;
-  info.textContent = T("{n} PR fusionnées au total", { n: total }) + (s.user ? T(" pour {user}", { user: s.user }) : "")
-    + " " + T("Historique limité aux 18 dernières semaines.");
+  const totalLabel = T(Number(total) === 1 ? "{n} PR fusionnée au total" : "{n} PR fusionnées au total", { n: total });
+  info.textContent = totalLabel + (s.user ? T(" pour {user}", { user: s.user }) : "") + " • " + historyNote;
 }
 /* Où en est chaque badge : 0 = pas obtenu, 1 = obtenu (ou palier de base), 2+ = Bronze, Argent, Or. */
 function badgeLevels() {
@@ -398,7 +416,7 @@ function applySync(data) {
     addLog(T("💡 Tu as des PR fusionnées : si l'une l'a été sans revue, coche YOLO."));
   }
   state.sync = { at: Date.now(), user: state.user, data, error: null };
-  addLog(T("🔄 Synchro GitHub : {n} PR fusionnées, ⭐ {stars} max", { n: data.mergedPrs == null ? "?" : data.mergedPrs, stars: data.bestStars }));
+  addLog(T("🔄 Synchro GitHub : {n} PR fusionnées, ⭐ {stars} max", { n: knownCountText(data.mergedPrs), stars: knownCountText(data.bestStars) }));
   afterProgressChange(before);
   const found = newBadges(levelsBefore, badgeLevels());
   // Première synchro : on rattrape tout l'historique d'un coup, ce n'est pas une « nouveauté ».
@@ -437,9 +455,18 @@ async function syncGithub(manual = false) {
     const previous = state.sync && state.sync.data &&
       slug(state.sync.user).toLowerCase() === user.toLowerCase() ? state.sync.data : null;
     if (previous) {
-      ["mergedPrs", "prs", "bestStars", "bestRepo", "quickdraw", "quickUrl", "projectStars", "coCommits"].forEach((key) => {
+      ["mergedPrs", "bestStars", "bestRepo", "quickdraw", "quickUrl", "projectStars", "coCommits"].forEach((key) => {
         if (data[key] == null && previous[key] != null) data[key] = previous[key];
       });
+      // Un nouvel échantillon partiel ne remplace jamais le dernier historique complet du même compte.
+      if (data.prsComplete !== true && previous.prsComplete === true && Array.isArray(previous.prs)) {
+        data.prs = previous.prs;
+        data.prsComplete = true;
+        data.historyTotal = previous.historyTotal == null ? previous.prs.length : previous.historyTotal;
+        data.historyFetched = previous.historyFetched == null ? previous.prs.length : previous.historyFetched;
+        data.historySince = previous.historySince || data.historySince;
+        data.historyStale = true;
+      }
     }
     if (ask) askAccount(data); else applySync(data);
     syncPending = false;
