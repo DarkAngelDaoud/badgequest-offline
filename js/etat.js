@@ -55,7 +55,7 @@ function cleanStats(d) {
     .filter((p) => isObj(p) && cleanGithubUrl(p.url) && Number.isFinite(Date.parse(p.at)))
     .slice(0, 100)
     .map((p) => ({ n: cleanCount(p.n), title: cleanText(p.title, 140), url: cleanGithubUrl(p.url), repo: cleanText(p.repo), at: String(p.at) }));
-  const out = Object.assign({}, d, { mergedPrs: cleanCount(d.mergedPrs), bestStars: cleanCount(d.bestStars), bestRepo: cleanText(d.bestRepo), prs });
+  const out = Object.assign({}, d, { mergedPrs: d.mergedPrs == null ? null : cleanCount(d.mergedPrs), bestStars: cleanCount(d.bestStars), bestRepo: cleanText(d.bestRepo), prs });
   if ("quickUrl" in d) out.quickUrl = cleanGithubUrl(d.quickUrl);
   if ("projectStars" in d) out.projectStars = d.projectStars == null ? null : cleanCount(d.projectStars);
   if ("coCommits" in d) out.coCommits = d.coCommits == null ? null : cleanCount(d.coCommits);

@@ -655,6 +655,28 @@ test("Code découpé : chaque fichier js/ est petit, chargé et en cache", async
   assert(t.state && Array.isArray(t.state.completed), "état chargé au démarrage");
 });
 
+test("Première synchro GitHub incomplète : valeur inconnue conservée sans null ni prévision", () => {
+  freshState();
+  t.state.user = "alice";
+  t.state.sync = { at: Date.now(), user: "alice", data: {
+    mergedPrs: null, prs: null, bestStars: 0, bestRepo: "",
+    quickdraw: null, quickUrl: null, projectStars: null, coCommits: null
+  } };
+  t.renderSync();
+  assert(!$("sync-chips").textContent.includes("null"), "aucune valeur null visible dans les indicateurs");
+  assert($("sync-chips").textContent.includes("?"), "le total inconnu est affiché par ?");
+  assert($("forecast").classList.contains("hidden"), "prévision masquée tant que le total est inconnu");
+  assert($("pr-list").textContent.includes("réponse GitHub incomplète"), "historique partiel expliqué");
+  const restored = t.normalizeState({ user: "alice", sync: { at: Date.now(), user: "alice", data: {
+    mergedPrs: null, prs: null, bestStars: 0, bestRepo: "", quickdraw: null
+  } } });
+  equal(restored.sync.data.mergedPrs, null, "null reste inconnu après normalisation");
+  t.state = restored;
+  t.renderSync();
+  assert($("forecast").classList.contains("hidden"), "prévision toujours masquée après rechargement");
+  assert(!$("sync-chips").textContent.includes("null"), "aucun null visible après rechargement");
+});
+
 test("Synchro partielle : un 403 sur les appels facultatifs garde les 40 PR déjà lues", async () => {
   freshState();
   t.state.user = "alice";

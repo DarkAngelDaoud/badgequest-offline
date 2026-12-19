@@ -131,7 +131,11 @@ function renderHistory() {
   if (!prs || !prs.length) {
     const li = document.createElement("li");
     li.className = "empty";
-    li.textContent = prs ? T("Aucune PR fusionnée trouvée pour ce pseudo.") : T("Clique sur « 🔄 Synchroniser » pour voir tes dernières PR fusionnées.");
+    li.textContent = prs
+      ? T("Aucune PR fusionnée trouvée pour ce pseudo.")
+      : s.data && s.data.mergedPrs == null
+        ? T("Historique indisponible : réponse GitHub incomplète. Réessaie la synchronisation.")
+        : T("Clique sur « 🔄 Synchroniser » pour voir tes dernières PR fusionnées.");
     list.appendChild(li);
     more.classList.add("hidden");
     info.textContent = "";
@@ -417,7 +421,7 @@ function renderSync() {
     el.append(b, document.createTextNode(" " + label));
     chips.appendChild(el);
   };
-  add("pull_shark", T("PR fusionnées"), String(d.mergedPrs));
+  add("pull_shark", T("PR fusionnées"), d.mergedPrs == null ? "?" : String(d.mergedPrs));
   add("starstruck", d.bestRepo ? T("étoiles max ({repo})", { repo: d.bestRepo }) : T("étoiles max"), String(d.bestStars));
   add("quickdraw", T("Quickdraw repéré"), d.quickdraw ? "✓" : "✗");
   if (d.coCommits != null) add("pair_extraordinaire", T("commits co-écrits"), String(d.coCommits));
@@ -455,8 +459,9 @@ const decimal = (n) => (LANG === "en" ? n.toFixed(1) : n.toFixed(1).replace(".",
 function renderForecast() {
   const el = $("forecast");
   const d = state.sync && state.sync.data;
-  el.classList.toggle("hidden", !d);
-  if (!d) return;
+  const known = !!d && d.mergedPrs != null;
+  el.classList.toggle("hidden", !known);
+  if (!known) return;
   const f = forecastPullShark(d.mergedPrs, d.prs);
   if (f.done) { el.textContent = T("🏆 Pull Shark Or atteint : le palier maximum !"); return; }
   const name = `Pull Shark ${f.tier ? tierName(f.tier) : ""}`.trim();
