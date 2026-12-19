@@ -923,7 +923,7 @@ test("Synchro : 130 → total temporairement incomplet → 130 sans régression"
   w.fetch = async (url) => {
     if (url.includes("/search/issues") && url.includes("merged%3A%3E%3D")) {
       const page = Number((url.match(/[?&]page=(\d+)/) || [])[1] || 1);
-      if (page === 1) historyRound = round;
+      if (page === 1) historyRound = round - 1;
       const count = [130, 5, 130][historyRound];
       return reply({
         total_count: count,

@@ -246,9 +246,11 @@ function renderHistory() {
     if (complete) {
       const li = document.createElement("li");
       li.className = "empty";
-      li.textContent = Number(d.mergedPrs) > 0
-        ? T("Aucune PR fusionnée au cours des 18 dernières semaines. Total global : {total}.", { total: d.mergedPrs })
-        : T("Aucune PR fusionnée trouvée pour ce pseudo.");
+      li.textContent = d.mergedPrs == null
+        ? T("Aucune PR fusionnée dans les 18 dernières semaines ; total global inconnu.")
+        : Number(d.mergedPrs) > 0
+          ? T("Aucune PR fusionnée au cours des 18 dernières semaines. Total global : {total}.", { total: d.mergedPrs })
+          : T("Aucune PR fusionnée trouvée pour ce pseudo.");
       list.appendChild(li);
     }
     more.classList.add("hidden");
