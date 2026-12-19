@@ -655,6 +655,99 @@ test("Code découpé : chaque fichier js/ est petit, chargé et en cache", async
   assert(t.state && Array.isArray(t.state.completed), "état chargé au démarrage");
 });
 
+test("Synchro partielle : un 403 sur les appels facultatifs garde les 40 PR déjà lues", async () => {
+  freshState();
+  t.state.user = "alice";
+  t.state.sync = { at: Date.now() - 120000, user: "alice", data: {
+    mergedPrs: 35, prs: [], bestStars: 4, bestRepo: "ancien",
+    quickdraw: false, quickUrl: "", projectStars: 9, coCommits: 4
+  } };
+  t.state.counts.pull_shark = 35;
+  t.state.counts.starstruck = 4;
+  const reply = (body, status = 200) => ({
+    ok: status >= 200 && status < 300, status,
+    headers: { get: () => null }, json: async () => body
+  });
+  const mergedItems = Array.from({ length: 40 }, (_, i) => ({
+    number: i + 1, title: `PR ${i + 1}`,
+    html_url: `https://github.com/alice/repo/pull/${i + 1}`,
+    repository_url: "https://api.github.com/repos/alice/repo",
+    pull_request: { merged_at: new Date(Date.now() - i * 1000).toISOString() }
+  }));
+  let issueSearch = 0;
+  const realFetch = w.fetch;
+  w.fetch = async (url) => {
+    if (url.includes("/search/issues")) {
+      issueSearch++;
+      if (issueSearch === 1) return reply({ total_count: 40, items: mergedItems, incomplete_results: false });
+      const created = new Date(Date.now() - 60000).toISOString();
+      return reply({ total_count: 1, items: [{ created_at: created, closed_at: new Date().toISOString(), html_url: "https://github.com/alice/repo/issues/1" }], incomplete_results: false });
+    }
+    if (url.includes("/users/alice/repos")) return reply([{ name: "repo", stargazers_count: 6 }]);
+    if (url.includes("/repos/DarkAngelDaoud/badgequest-offline")) return reply({}, 403);
+    if (url.includes("/search/commits")) return reply({}, 403);
+    throw new Error(`Requête inattendue : ${url}`);
+  };
+  try {
+    await t.syncGithub(false);
+    equal([t.state.sync.data.mergedPrs, t.state.sync.data.prs.length], [40, 40], "PR lues conservées");
+    equal([t.state.sync.data.bestStars, t.state.sync.data.quickdraw], [6, true], "autres métriques conservées");
+    equal([t.state.sync.data.projectStars, t.state.sync.data.coCommits], [9, 4], "anciennes valeurs facultatives conservées");
+  } finally {
+    w.fetch = realFetch;
+    freshState();
+  }
+});
+
+test("Synchro : 130 → 5 → 130 et résultat incomplet ne régressent pas ni ne réannoncent un badge", async () => {
+  freshState();
+  t.state.user = "alice";
+  const makePrs = (n) => Array.from({ length: n }, (_, i) => ({
+    number: i + 1, title: `PR ${i + 1}`,
+    html_url: `https://github.com/alice/repo/pull/${i + 1}`,
+    repository_url: "https://api.github.com/repos/alice/repo",
+    pull_request: { merged_at: new Date(Date.now() - i * 1000).toISOString() }
+  }));
+  const previousPrs = makePrs(130);
+  const previousAlert = { at: Date.now() - 60000, items: [{ id: "pull_shark", tier: 3 }], seen: true };
+  t.state.completed = ["pull_shark"];
+  t.state.counts.pull_shark = 130;
+  t.state.sync = { at: Date.now() - 120000, user: "alice", data: {
+    mergedPrs: 130, prs: previousPrs, bestStars: 0, bestRepo: "",
+    quickdraw: false, quickUrl: "", projectStars: 0, coCommits: 0
+  } };
+  t.state.lastAlert = previousAlert;
+  const reply = (body) => ({
+    ok: true, status: 200, headers: { get: () => null }, json: async () => body
+  });
+  let issueSearch = 0, mergedRound = 0;
+  const realFetch = w.fetch;
+  w.fetch = async (url) => {
+    if (url.includes("/search/issues")) {
+      issueSearch++;
+      if (issueSearch % 2 === 0) return reply({ total_count: 0, items: [], incomplete_results: false });
+      const round = mergedRound++;
+      const counts = [130, 5, 130];
+      return reply({ total_count: counts[round], items: makePrs(counts[round]), incomplete_results: round === 1 });
+    }
+    if (url.includes("/users/alice/repos")) return reply([]);
+    if (url.includes("/repos/DarkAngelDaoud/badgequest-offline")) return reply({ stargazers_count: 0 });
+    if (url.includes("/search/commits")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    throw new Error(`Requête inattendue : ${url}`);
+  };
+  try {
+    await t.syncGithub(false);
+    await t.syncGithub(false);
+    await t.syncGithub(false);
+    equal([t.state.counts.pull_shark, t.state.sync.data.mergedPrs], [130, 130], "compteur cumulé conservé");
+    equal(t.state.sync.data.prs.length, 130, "historique complet précédent conservé");
+    equal(t.state.lastAlert, previousAlert, "aucune nouvelle alerte de palier");
+  } finally {
+    w.fetch = realFetch;
+    freshState();
+  }
+});
+
 /* ---------- Lancement ---------- */
 async function run() {
   await loadApp();
