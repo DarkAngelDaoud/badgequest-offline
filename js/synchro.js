@@ -69,7 +69,7 @@ async function fetchGithubStats(user, now = new Date()) {
   queryStart.setDate(queryStart.getDate() - 1);
   const since = localDayKey(queryStart);
   const historyQuery = `author:${user} type:pr is:merged merged:>=${since}`;
-  let historyTotal = 0;
+  let historyTotal = null;
   let historyFetched = 0;
   let prsComplete = true;
   const historyItems = [];
