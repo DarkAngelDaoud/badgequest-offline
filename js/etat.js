@@ -60,7 +60,7 @@ function cleanStats(d) {
     && Number(d.mergedPrs) === prs.length && Number(d.mergedPrs) <= 100;
   const out = Object.assign({}, d, {
     mergedPrs: d.mergedPrs == null ? null : cleanCount(d.mergedPrs),
-    bestStars: cleanCount(d.bestStars),
+    bestStars: d.bestStars == null ? null : cleanCount(d.bestStars),
     bestRepo: cleanText(d.bestRepo),
     prs,
     prsComplete: d.prsComplete === true || legacyComplete,

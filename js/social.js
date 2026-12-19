@@ -228,7 +228,7 @@ function renderFriends() {
     const detail = document.createElement("small");
     const earned = earnedBadges(r.data);
     detail.textContent = r.data
-      ? T("{n} PR fusionnées • ⭐ {stars} • {b} badge(s)", { n: knownCountText(r.data.mergedPrs), stars: r.data.bestStars, b: earned.length })
+      ? T("{n} PR fusionnées • ⭐ {stars} • {b} badge(s)", { n: knownCountText(r.data.mergedPrs), stars: knownCountText(r.data.bestStars), b: earned.length })
       : r.error || T("Pas encore lu : touche « Actualiser »");
     text.append(name, detail);
     const logos = document.createElement("span");

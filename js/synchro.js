@@ -538,7 +538,7 @@ function renderSync() {
     chips.appendChild(el);
   };
   add("pull_shark", T("PR fusionnées"), d.mergedPrs == null ? "?" : String(d.mergedPrs));
-  add("starstruck", d.bestRepo ? T("étoiles max ({repo})", { repo: d.bestRepo }) : T("étoiles max"), String(d.bestStars));
+  add("starstruck", d.bestRepo ? T("étoiles max ({repo})", { repo: d.bestRepo }) : T("étoiles max"), d.bestStars == null ? "?" : String(d.bestStars));
   add("quickdraw", T("Quickdraw repéré"), d.quickdraw ? "✓" : "✗");
   if (d.coCommits != null) add("pair_extraordinaire", T("commits co-écrits"), String(d.coCommits));
 }
