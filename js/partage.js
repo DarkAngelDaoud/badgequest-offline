@@ -118,7 +118,7 @@ async function drawShareCard() {
   const d = state.sync && state.sync.data;
   const stats = [
     [`${state.completed.length}/${QUESTS.length}`, T("badges")],
-    [d ? String(d.mergedPrs) : String(getCount(questById("pull_shark"))), T("PR fusionnées")],
+    [d ? knownCountText(d.mergedPrs) : String(getCount(questById("pull_shark"))), T("PR fusionnées")],
     [`${currentStreak()} 🔥`, T("jours de série")]
   ];
   const bw = (S - 144 - 2 * 24) / 3;
