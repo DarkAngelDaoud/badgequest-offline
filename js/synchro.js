@@ -244,14 +244,20 @@ function renderHistory() {
   }
 
   const complete = d.prsComplete !== false;
-  const historyNote = d.historyStale
-    ? T("Historique complet conservé depuis la synchronisation précédente.")
-    : !complete
-      ? T("Historique partiel : {loaded}/{total} résultats lus sur les 18 dernières semaines. Réessaie la synchronisation.", {
-        loaded: Number(d.historyFetched) || prs.length,
-        total: d.historyTotal == null ? "?" : String(d.historyTotal)
-      })
-      : T("Historique limité aux 18 dernières semaines.");
+  const partialStale = d.historyStale && !complete;
+  const historyNote = partialStale
+    ? T("Historique partiel conservé depuis la synchronisation précédente : {loaded}/{total} résultats lus.", {
+      loaded: Number(d.historyFetched) || prs.length,
+      total: d.historyTotal == null ? "?" : String(d.historyTotal)
+    })
+    : d.historyStale
+      ? T("Historique complet conservé depuis la synchronisation précédente.")
+      : !complete
+        ? T("Historique partiel : {loaded}/{total} résultats lus sur les 18 dernières semaines. Réessaie la synchronisation.", {
+          loaded: Number(d.historyFetched) || prs.length,
+          total: d.historyTotal == null ? "?" : String(d.historyTotal)
+        })
+        : T("Historique limité aux 18 dernières semaines.");
   if (d.historyStale || !complete) {
     const li = document.createElement("li");
     li.className = "empty";
