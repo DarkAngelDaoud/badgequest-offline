@@ -130,6 +130,72 @@ test("Graphique : PR comptées par semaine (lundi → dimanche)", () => {
   equal(counts.reduce((a, b) => a + b, 0), 3, "PR trop anciennes ignorées");
 });
 
+
+test("Quickdraw : dates valides, ordre chronologique et durée strictement inférieure à 5 min", () => {
+  const start = "2026-12-20T10:00:00.000Z";
+  assert(t.isQuickdrawItem({ created_at: start, closed_at: "2026-12-20T10:04:59.999Z" }), "4 min 59 doit être accepté");
+  assert(!t.isQuickdrawItem({ created_at: start, closed_at: "2026-12-20T10:05:00.000Z" }), "5 min exactement doit être refusé");
+  assert(!t.isQuickdrawItem({ created_at: "date invalide", closed_at: start }), "date invalide refusée");
+  assert(!t.isQuickdrawItem({ created_at: "2026-12-20T10:01:00Z", closed_at: start }), "ordre inversé refusé");
+  assert(!t.isQuickdrawItem({ created_at: start }), "date de fermeture absente refusée");
+});
+
+test("CSV statistiques : BOM UTF-8, formules neutralisées et échappement", () => {
+  const csv = t.buildStatsCsv([{ start: new Date("2026-12-07T12:00:00Z"), count: 3 }]);
+  equal(csv.charCodeAt(0), 0xFEFF, "BOM UTF-8");
+  assert(csv.includes("Semaine;PR_fusionnees"), "en-tête CSV");
+  equal(t.csvCell("=1+1"), "'=1+1", "formule = neutralisée");
+  equal(t.csvCell("+1"), "'+1", "formule + neutralisée");
+  equal(t.csvCell("-1"), "'-1", "formule - neutralisée");
+  equal(t.csvCell("@SUM(A1)"), "'@SUM(A1)", "formule @ neutralisée");
+  equal(t.csvCell("\t1"), "'\t1", "tabulation initiale neutralisée");
+  equal(t.csvCell('a;"b'), '"a;""b"', "séparateur et guillemets échappés");
+});
+
+test("Graphique : écart S-1 placé après cette semaine et décimales localisées", () => {
+  freshState();
+  const now = new Date();
+  const previous = new Date(now);
+  previous.setDate(previous.getDate() - 7);
+  t.state.user = "alice";
+  t.state.sync = { at: Date.now(), user: "alice", data: {
+    mergedPrs: 3,
+    prs: [
+      { at: now.toISOString() },
+      { at: now.toISOString() },
+      { at: previous.toISOString() }
+    ],
+    prsComplete: true, historyTotal: 3, historyFetched: 3,
+    bestStars: 0, bestRepo: "", quickdraw: null, projectStars: 0, coCommits: 0
+  } };
+  t.renderSync();
+  let summary = $("chart-summary").textContent;
+  assert(summary.startsWith("2 cette semaine (+1 vs S-1) • 3 sur 8 semaines"), summary);
+  assert(summary.includes("moy. 0,4/sem."), summary);
+  $("lang-btn").click();
+  summary = $("chart-summary").textContent;
+  assert(summary.startsWith("2 this week (+1 vs previous week) • 3 over 8 weeks"), summary);
+  assert(summary.includes("avg. 0.4/wk"), summary);
+  $("lang-btn").click();
+  freshState();
+});
+
+test("Graphique : la meilleure semaine garde un contraste dédié dans chaque thème", () => {
+  const root = w.document.documentElement;
+  const previous = root.dataset.theme;
+  const themes = ["dark", "light", "neon", "deep", "pastel", "auto"];
+  const colors = [];
+  themes.forEach((theme) => {
+    root.dataset.theme = theme;
+    const value = w.getComputedStyle(root).getPropertyValue("--bar-best").trim();
+    assert(/^#[0-9a-f]{6}$/i.test(value), `${theme} : couleur dédiée absente (${value})`);
+    colors.push(value.toLowerCase());
+  });
+  assert(colors[0] !== colors[1], "thèmes sombre et clair doivent utiliser des couleurs adaptées");
+  assert(colors[2] !== colors[4], "néon et pastel doivent utiliser des couleurs adaptées");
+  root.dataset.theme = previous;
+});
+
 test("Générateur Git : le pseudo et le dépôt sont insérés", () => {
   freshState();
   t.state.user = 'Ana'; t.state.repo = 'mon-depot'; t.currentCmdKey = 'branch'; t.renderCommand();;
