@@ -897,6 +897,8 @@ pre {
 .chart-svg .axis { fill: var(--muted); font-size: 9px; font-variant-numeric: tabular-nums; }
 .chart-svg .value { fill: var(--text); font-size: 10px; font-weight: 700; }
 .chart-svg .bar { fill: var(--bar); }
+.chart-svg .bar.best { fill: var(--accent, var(--bar)); filter: brightness(1.06); }
+.chart-svg .avg-line { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 3; opacity: 0.75; }
 .chart-svg .hit { fill: transparent; cursor: pointer; }
 .chart-svg .hit.on { fill: color-mix(in srgb, var(--text) 7%, transparent); }
 .chart-tip {

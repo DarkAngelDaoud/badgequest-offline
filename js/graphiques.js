@@ -31,6 +31,23 @@ function weeklyCounts(prs, now = new Date()) {
 }
 
 const shortDay = (d) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+/* Neutralise les formules tableur (=, +, -, @, tab, CR) avant export CSV. */
+function csvCell(v) {
+  let s = String(v == null ? "" : v);
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return /[",;\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+/* Exporte les compteurs hebdomadaires au format CSV UTF-8 BOM (compatible Excel). */
+function buildStatsCsv(weeks) {
+  const lines = ["Semaine;PR_fusionnees"];
+  (Array.isArray(weeks) ? weeks : []).forEach((w) => {
+    const label = w && w.start instanceof Date ? shortDay(w.start) : "";
+    const count = w && Number.isFinite(Number(w.count)) ? Number(w.count) : 0;
+    lines.push(`${csvCell(label)};${csvCell(count)}`);
+  });
+  return "\uFEFF" + lines.join("\r\n");
+}
 
 function renderChart() {
   const box = $("pr-chart");
@@ -44,6 +61,8 @@ function renderChart() {
   const weeks = weeklyCounts(prs);
   const max = Math.max(1, ...weeks.map((w) => w.count));
   const total = weeks.reduce((a, w) => a + w.count, 0);
+  const avg = total / CHART_WEEKS;
+  const avgText = avg % 1 === 0 ? String(avg) : avg.toFixed(1).replace(".", ",");
   const thisWeek = weeks[weeks.length - 1].count;
   const partialStale = s.data.historyStale && s.data.prsComplete === false;
   const historyNote = partialStale
@@ -59,7 +78,13 @@ function renderChart() {
           total: s.data.historyTotal == null ? "?" : s.data.historyTotal
         })
         : T("Historique limité aux 18 dernières semaines.");
-  summary.textContent = T("{a} cette semaine • {b} sur {w} semaines", { a: thisWeek, b: total, w: CHART_WEEKS }) + " • " + historyNote;
+  const prevWeek = weeks.length >= 2 ? weeks[weeks.length - 2].count : 0;
+  const delta = thisWeek - prevWeek;
+  const deltaText = delta === 0 ? "" : ` (${delta > 0 ? "+" : ""}${delta} vs S-1)`;
+  summary.textContent = T("{a} cette semaine • {b} sur {w} semaines", { a: thisWeek, b: total, w: CHART_WEEKS })
+    + deltaText
+    + " • " + T("moy. {avg}/sem.", { avg: avgText })
+    + " • " + historyNote;
 
   // Graduation « ronde » de l'axe vertical
   const step = max <= 4 ? 1 : max <= 10 ? 2 : max <= 25 ? 5 : 10;
@@ -83,7 +108,7 @@ function renderChart() {
     const base = PT + plotH;
     if (w.count > 0) {
       const r = Math.min(4, h, bw / 2);
-      svg += `<path class="bar${i === weeks.length - 1 ? " current" : ""}" d="M${x},${base} V${base - h + r} Q${x},${base - h} ${x + r},${base - h} H${x + bw - r} Q${x + bw},${base - h} ${x + bw},${base - h + r} V${base} Z"/>`;
+      svg += `<path class="bar${i === weeks.length - 1 ? " current" : ""}${i === maxIdx && w.count > 0 ? " best" : ""}" d="M${x},${base} V${base - h + r} Q${x},${base - h} ${x + r},${base - h} H${x + bw - r} Q${x + bw},${base - h} ${x + bw},${base - h + r} V${base} Z"/>`;
     }
     // Étiquettes choisies : la meilleure semaine et la semaine en cours
     if (w.count > 0 && (i === maxIdx || i === weeks.length - 1)) {
@@ -94,6 +119,9 @@ function renderChart() {
     const tip = T(w.count > 1 ? "Semaine du {a} au {b} : {n} PR fusionnées" : "Semaine du {a} au {b} : {n} PR fusionnée", { a: shortDay(w.start), b: shortDay(end), n: w.count });
     svg += `<rect class="hit" x="${L + slot * i}" y="${PT}" width="${slot}" height="${plotH + 4}" data-tip="${tip}" data-x="${cx}" data-y="${base - h}"/>`;
   });
+  if (avg > 0) {
+    svg += `<line class="avg-line" x1="${L}" x2="${W - R}" y1="${y(avg)}" y2="${y(avg)}"/>`;
+  }
   svg += `<line class="baseline" x1="${L}" x2="${W - R}" y1="${PT + plotH}" y2="${PT + plotH}"/></svg>`;
   box.innerHTML = svg + '<div class="chart-tip hidden" id="chart-tip" role="tooltip"></div>';
 

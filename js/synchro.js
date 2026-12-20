@@ -166,8 +166,8 @@ async function fetchGithubStats(user, now = new Date()) {
   let quickdraw = null, quickUrl = null;
   try {
     const closed = await ghGet(`/search/issues?q=${q(`author:${user} is:closed`)}&per_page=100&sort=created&order=desc`);
-    if (closed.incomplete_results !== true) {
-      const quick = (closed.items || []).find((it) => it.closed_at && (Date.parse(it.closed_at) - Date.parse(it.created_at)) < 5 * 60 * 1000);
+    if (closed.incomplete_results !== true && Array.isArray(closed.items)) {
+      const quick = closed.items.find(isQuickdrawItem);
       quickdraw = !!quick;
       quickUrl = quick ? String(quick.html_url || "") : "";
     }
@@ -207,6 +207,14 @@ async function fetchGithubStats(user, now = new Date()) {
     coCommits
   };
 }
+/* Vérifie qu’une issue/PR a été fermée moins de 5 min après son ouverture (dates valides et dans l’ordre). */
+function isQuickdrawItem(it) {
+  if (!it || !it.created_at || !it.closed_at) return false;
+  const created = Date.parse(it.created_at);
+  const closed = Date.parse(it.closed_at);
+  return Number.isFinite(created) && Number.isFinite(closed) && closed >= created && (closed - created) < 5 * 60 * 1000;
+}
+
 /* Compte les commits co-écrits avec une vraie personne : les assistants IA et les robots ne donnent pas le badge. */
 const NOT_HUMAN = /\[bot\]|noreply@anthropic\.com|copilot|cursoragent|@openai\.com|aider\.chat|devin-ai/i;
 function countHumanCoCommits(items) {

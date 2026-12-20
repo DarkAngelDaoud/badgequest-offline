@@ -290,6 +290,7 @@ const I18N_EN = {
   "{a} / {b} XP avant le niveau {next}": "{a} / {b} XP to level {next}",
   "{a} / {b} obtenus": "{a} / {b} earned",
   "{a} cette semaine • {b} sur {w} semaines": "{a} this week • {b} over {w} weeks",
+  "moy. {avg}/sem.": "avg. {avg}/wk",
   "{a}/{b} étapes": "{a}/{b} steps",
   "{label} (cliquer pour changer)": "{label} (click to change)",
   "{label} : c'est parti !": "{label}: go!",
