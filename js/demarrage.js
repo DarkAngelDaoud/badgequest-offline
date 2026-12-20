@@ -98,7 +98,7 @@ if (TEST_MODE) {
     get readFailed() { return readFailed; }, retryRead, installState, accountChanged, closeAccount, loadState, adoptSaved, renderStorageAlert, get saveFailed() { return saveFailed; }, UNREADABLE_KEY, normalizeState, parseBackup, askImport, closeImport, undoReplace, readRescue, RESCUE_KEY, startCountdown, timerRunning, togglePause, resetCountdown,
     dailyIndexFor, completeDaily, compactPrs, countHumanCoCommits, feteFor, applyFete, weeklyCounts, renderCommand,
     drawShareCard, runShortcut, todayKey, prsByDay, calLevel, contributionStreak,
-    estimateTier, profileLink, openProfile, closeProfile, addFriend, removeFriend,
+    estimateTier, profileLink, fetchPublicBestRepo, openProfile, closeProfile, addFriend, removeFriend, refreshFriends,
     applySync, newBadges, backupDue, renderBackup, autoBackupIfDue, renderSync, forecastPullShark, syncGithub, isOnline,
     get syncPending() { return syncPending; }
   };
