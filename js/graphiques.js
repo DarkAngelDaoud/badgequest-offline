@@ -62,7 +62,7 @@ function renderChart() {
   const max = Math.max(1, ...weeks.map((w) => w.count));
   const total = weeks.reduce((a, w) => a + w.count, 0);
   const avg = total / CHART_WEEKS;
-  const avgText = avg % 1 === 0 ? String(avg) : avg.toFixed(1).replace(".", ",");
+  const avgText = new Intl.NumberFormat(document.documentElement.lang === "en" ? "en" : "fr", { maximumFractionDigits: 1 }).format(avg);
   const thisWeek = weeks[weeks.length - 1].count;
   const partialStale = s.data.historyStale && s.data.prsComplete === false;
   const historyNote = partialStale
@@ -80,9 +80,10 @@ function renderChart() {
         : T("Historique limité aux 18 dernières semaines.");
   const prevWeek = weeks.length >= 2 ? weeks[weeks.length - 2].count : 0;
   const delta = thisWeek - prevWeek;
-  const deltaText = delta === 0 ? "" : ` (${delta > 0 ? "+" : ""}${delta} vs S-1)`;
-  summary.textContent = T("{a} cette semaine • {b} sur {w} semaines", { a: thisWeek, b: total, w: CHART_WEEKS })
+  const deltaText = delta === 0 ? "" : " " + T("({delta} vs S-1)", { delta: `${delta > 0 ? "+" : ""}${delta}` });
+  summary.textContent = T("{a} cette semaine", { a: thisWeek })
     + deltaText
+    + " • " + T("{b} sur {w} semaines", { b: total, w: CHART_WEEKS })
     + " • " + T("moy. {avg}/sem.", { avg: avgText })
     + " • " + historyNote;
 
