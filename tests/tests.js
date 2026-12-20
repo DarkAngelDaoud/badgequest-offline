@@ -149,6 +149,15 @@ test("Anglais : le bouton FR / EN change toute la page", () => {
   assert(w.document.querySelector("#timer-box h2").textContent.includes("Chrono de quête"), "titre du chrono en français");
 });
 
+test("Anglais : le texte d'aide Starstruck est traduit dans index.html", async () => {
+  const response = await fetch("index.html", { cache: "no-store" });
+  assert(response.ok, "index.html accessible");
+  const html = await response.text();
+  const helpText = "Les étoiles sont cherchées dans tous tes dépôts publics originaux (jusqu'à 1 000) ; Quickdraw dans tes 100 issues ou PR les plus récentes. Si la recherche des étoiles est incomplète, la valeur reste inconnue.";
+  assert(html.includes(helpText), "index.html contient le texte d'aide français à jour");
+  assert(t.I18N_EN[helpText]?.startsWith("Stars are checked"), "la traduction anglaise commence par « Stars are checked »");
+});
+
 test("Anglais : chaque texte du code a sa traduction", async () => {
   const files = [...w.document.querySelectorAll("script[src]")].map((s) => s.getAttribute("src")).filter((f) => f.startsWith("js/"));
   assert(files.length >= 10, `fichiers de code trouvés : ${files.length}`);
