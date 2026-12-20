@@ -2,7 +2,9 @@
 
 # 🏆 BadgeQuest Offline
 
-**▶️ Ouvrir l'appli en ligne : https://darkangeldaoud.github.io/badgequest-offline/**
+<p align="center"><a href="https://darkangeldaoud.github.io/badgequest-offline/"><img src="docs/apercu.jpg" alt="Aperçu de BadgeQuest Offline : badges, prochain objectif et graphique" width="720"></a></p>
+
+<p align="center"><a href="https://darkangeldaoud.github.io/badgequest-offline/"><b>▶ Ouvrir l'application</b></a> · <a href="BADGES.md">Guide des badges</a> · <a href="CONTRIBUTING.md">Contribuer</a></p>
 
 [![Démo en ligne](https://img.shields.io/badge/d%C3%A9mo-en%20ligne-7c3aed?logo=github)](https://darkangeldaoud.github.io/badgequest-offline/)
 [![Tests](https://github.com/DarkAngelDaoud/badgequest-offline/actions/workflows/tests.yml/badge.svg)](https://github.com/DarkAngelDaoud/badgequest-offline/actions/workflows/tests.yml)
@@ -44,7 +46,9 @@ Elle marche sur **PC et téléphone**, et peut s'installer comme une application
 
 ## 🚀 Utilisation
 
-**Le plus simple :** ouvre **https://darkangeldaoud.github.io/badgequest-offline/** sur ton PC ou ton téléphone. Après la première visite, l'appli marche aussi sans connexion, et tu peux l'installer (« Ajouter à l'écran d'accueil »).
+**Le plus simple :** [ouvre BadgeQuest](https://darkangeldaoud.github.io/badgequest-offline/) sur ton PC ou ton téléphone. Après la première visite, l'appli marche aussi sans connexion, et tu peux l'installer (« Ajouter à l'écran d'accueil »).
+
+**Sur téléphone :** ouvre l'appli dans Chrome (Android) ou Safari (iPhone), puis « Ajouter à l'écran d'accueil ». Guide complet : [ANDROID.md](ANDROID.md).
 
 **Sans Internet :** double-clique sur `index.html`.
 
@@ -62,7 +66,7 @@ Le site est publié automatiquement par GitHub Pages à chaque fusion sur `main`
 
 ## 🧪 Tests automatiques
 
-- **Dans le navigateur** : ouvre `tests.html` (en ligne : https://darkangeldaoud.github.io/badgequest-offline/tests.html). La page ouvre l'appli en mode test, sans toucher à ta vraie progression, et affiche ✅ ou ❌ pour chaque vérification (badges, XP, paliers, chrono, objectif du jour, historique, graphique, traduction, partage, cache hors ligne, accessibilité).
+- **Dans le navigateur** : ouvre `tests.html` ([version en ligne](https://darkangeldaoud.github.io/badgequest-offline/tests.html)). La page ouvre l'appli en mode test, sans toucher à ta vraie progression, et affiche ✅ ou ❌ pour chaque vérification (badges, XP, paliers, chrono, objectif du jour, historique, graphique, traduction, partage, cache hors ligne, accessibilité).
 - **Sur GitHub** : les mêmes tests tournent tout seuls à chaque pull request, dans **Chrome, Firefox et Safari**, sur **PC et en format téléphone** (6 combinaisons, onglet *Actions*, coche verte ✅ sur la PR). Le badge « Tests » en haut de ce README montre si la dernière version est verte.
 - **En ligne de commande** : `npm i --no-save playwright && npx playwright install chromium && node tests/run.mjs` (ajoute `BROWSER=firefox` ou `ECRAN=mobile` pour changer de navigateur ou d'écran)
 
@@ -92,10 +96,30 @@ CONTRIBUTING.md     comment proposer une amélioration
 
 Les contributions sont les bienvenues, même petites (une faute, une traduction, une idée). Tout est expliqué dans [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## 📱 Les applications KVES
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <a href="https://darkangeldaoud.github.io/KVES-Auto-Manag-Vitrine/"><img src="https://darkangeldaoud.github.io/KVES-Auto-Manag-Vitrine/img/apercu.jpg" alt="Aperçu de Auto Manag KVES" width="100%"></a>
+      <p><b>Auto Manag KVES</b><br>Factures PDF, plafond et déclarations de l'auto-entrepreneur marocain.</p>
+      <p><a href="https://auto-manag-kves.github.io/Auto-Manag-KVES/"><b>▶ Ouvrir</b></a> · <a href="https://darkangeldaoud.github.io/KVES-Auto-Manag-Vitrine/">Vitrine</a> · <a href="https://github.com/DarkAngelDaoud/Auto-Manag-KVES">Code</a></p>
+    </td>
+    <td width="33%" valign="top">
+      <a href="https://darkangeldaoud.github.io/KVES-Coach-Mass-Vitrine/"><img src="https://darkangeldaoud.github.io/KVES-Coach-Mass-Vitrine/img/apercu.jpg" alt="Aperçu de Coach-Mass KVES" width="100%"></a>
+      <p><b>Coach-Mass KVES</b><br>Séances guidées à la voix, repas et suivi, à la maison et sans matériel.</p>
+      <p><a href="https://coach-mass-kves.github.io/Coach-Mass-KVES/"><b>▶ Ouvrir</b></a> · <a href="https://darkangeldaoud.github.io/KVES-Coach-Mass-Vitrine/">Vitrine</a> · <a href="https://github.com/DarkAngelDaoud/Coach-Mass-KVES">Code</a></p>
+    </td>
+    <td width="33%" valign="top">
+      <a href="https://darkangeldaoud.github.io/badgequest-offline/"><img src="https://darkangeldaoud.github.io/badgequest-offline/docs/apercu.jpg" alt="Aperçu de BadgeQuest Offline" width="100%"></a>
+      <p><b>BadgeQuest Offline</b><br>Quêtes, chrono et suivi pour gagner les badges GitHub honnêtement.</p>
+      <p><a href="https://darkangeldaoud.github.io/badgequest-offline/"><b>▶ Ouvrir</b></a> · <a href="https://github.com/DarkAngelDaoud/badgequest-offline">Code</a></p>
+    </td>
+  </tr>
+</table>
+
+<p align="center">Toutes les présentations : <a href="https://github.com/DarkAngelDaoud">profil KVES Services &amp; Tech</a></p>
+
 ## 📝 Licence
 
 MIT
-
-## Installer sur téléphone
-Ouvrez l'appli dans Chrome (Android) ou Safari (iPhone), puis « Ajouter à l'écran d'accueil ». Elle fonctionne ensuite hors ligne.
-Guide complet : voir ANDROID.md.
