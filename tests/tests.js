@@ -149,6 +149,15 @@ test("Anglais : le bouton FR / EN change toute la page", () => {
   assert(w.document.querySelector("#timer-box h2").textContent.includes("Chrono de quête"), "titre du chrono en français");
 });
 
+test("Anglais : le texte d'aide Starstruck est traduit dans index.html", async () => {
+  const response = await fetch("index.html", { cache: "no-store" });
+  assert(response.ok, "index.html accessible");
+  const html = await response.text();
+  const helpText = "Les étoiles sont cherchées dans tous tes dépôts publics originaux (jusqu'à 1 000) ; Quickdraw dans tes 100 issues ou PR les plus récentes. Si la recherche des étoiles est incomplète, la valeur reste inconnue.";
+  assert(html.includes(helpText), "index.html contient le texte d'aide français à jour");
+  assert(t.I18N_EN[helpText]?.startsWith("Stars are checked"), "la traduction anglaise commence par « Stars are checked »");
+});
+
 test("Anglais : chaque texte du code a sa traduction", async () => {
   const files = [...w.document.querySelectorAll("script[src]")].map((s) => s.getAttribute("src")).filter((f) => f.startsWith("js/"));
   assert(files.length >= 10, `fichiers de code trouvés : ${files.length}`);
@@ -1134,6 +1143,122 @@ test("Synchro : 130 → total temporairement incomplet → 130 sans régression"
     freshState();
   }
 });
+
+test("Starstruck : ignore les forks et retient le maximum des dépôts originaux", async () => {
+  freshState();
+  t.state.user = "alice";
+  const reply = (body, status = 200) => ({ ok: status >= 200 && status < 300, status, headers: { get: () => null }, json: async () => body });
+  const realFetch = w.fetch;
+  let repoCalls = 0;
+  w.fetch = async (url) => {
+    if (url.includes("/search/issues") && url.includes("merged%3A%3E%3D")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    if (url.includes("/search/issues") && url.includes("is%3Amerged")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    if (url.includes("/users/alice/repos")) {
+      repoCalls++;
+      return reply([
+        { name: "original", fork: false, stargazers_count: 7 },
+        { name: "autre-original", fork: false, stargazers_count: 3 },
+        { name: "fork", fork: true, stargazers_count: 999 }
+      ]);
+    }
+    if (url.includes("/search/issues")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    if (url.includes("/repos/DarkAngelDaoud/badgequest-offline")) return reply({ stargazers_count: 1 });
+    if (url.includes("/search/commits")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    throw new Error("Requête inattendue : " + url);
+  };
+  try {
+    await t.syncGithub(false);
+    equal([t.state.sync.data.bestStars, t.state.sync.data.bestRepo], [7, "original"], "maximum calculé uniquement sur les dépôts originaux");
+    equal(repoCalls, 1, "une page suffit si elle est complète");
+  } finally { w.fetch = realFetch; freshState(); }
+});
+
+test("Starstruck : parcourt la page suivante pour trouver un ancien dépôt très étoilé", async () => {
+  freshState();
+  t.state.user = "alice";
+  const reply = (body, status = 200) => ({ ok: status >= 200 && status < 300, status, headers: { get: () => null }, json: async () => body });
+  const realFetch = w.fetch;
+  const pages = [];
+  w.fetch = async (url) => {
+    if (url.includes("/search/issues") && url.includes("merged%3A%3E%3D")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    if (url.includes("/search/issues") && url.includes("is%3Amerged")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    if (url.includes("/users/alice/repos")) {
+      const page = Number((url.match(/[?&]page=(\d+)/) || [])[1] || 1);
+      pages.push(page);
+      if (page === 1) return reply(Array.from({ length: 100 }, (_, i) => ({ name: "recent-" + i, fork: false, stargazers_count: i })));
+      if (page === 2) return reply([{ name: "ancien-tres-etoile", fork: false, stargazers_count: 800 }, { name: "fork", fork: true, stargazers_count: 900 }]);
+      return reply([]);
+    }
+    if (url.includes("/search/issues")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    if (url.includes("/repos/DarkAngelDaoud/badgequest-offline")) return reply({ stargazers_count: 1 });
+    if (url.includes("/search/commits")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    throw new Error("Requête inattendue : " + url);
+  };
+  try {
+    await t.syncGithub(false);
+    equal([t.state.sync.data.bestStars, t.state.sync.data.bestRepo], [800, "ancien-tres-etoile"], "maximum de toutes les pages");
+    equal(pages, [1, 2], "pagination séquentielle");
+  } finally { w.fetch = realFetch; freshState(); }
+});
+
+test("Starstruck : une erreur en pagination conserve la dernière valeur complète du même compte", async () => {
+  freshState();
+  t.state.user = "alice";
+  t.state.counts.starstruck = 42;
+  t.state.sync = { at: Date.now() - 120000, user: "alice", data: {
+    mergedPrs: 0, prs: [], prsComplete: true, historyTotal: 0, historyFetched: 0,
+    bestStars: 42, bestRepo: "ancien", quickdraw: false, quickUrl: "", projectStars: 1, coCommits: 0
+  } };
+  const reply = (body, status = 200) => ({ ok: status >= 200 && status < 300, status, headers: { get: () => null }, json: async () => body });
+  const realFetch = w.fetch;
+  w.fetch = async (url) => {
+    if (url.includes("/search/issues") && url.includes("merged%3A%3E%3D")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    if (url.includes("/search/issues") && url.includes("is%3Amerged")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    if (url.includes("/users/alice/repos")) {
+      const page = Number((url.match(/[?&]page=(\d+)/) || [])[1] || 1);
+      if (page === 1) return reply(Array.from({ length: 100 }, (_, i) => ({ name: "repo-" + i, fork: false, stargazers_count: 100 + i })));
+      return reply({}, 403);
+    }
+    if (url.includes("/search/issues")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    if (url.includes("/repos/DarkAngelDaoud/badgequest-offline")) return reply({ stargazers_count: 1 });
+    if (url.includes("/search/commits")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    throw new Error("Requête inattendue : " + url);
+  };
+  try {
+    await t.syncGithub(false);
+    equal([t.state.sync.data.bestStars, t.state.sync.data.bestRepo], [42, "ancien"], "aucun maximum partiel ne remplace la valeur connue");
+    equal(t.state.counts.starstruck, 42, "progression existante inchangée");
+  } finally { w.fetch = realFetch; freshState(); }
+});
+
+test("Starstruck : au-delà de 1 000 dépôts, le résultat reste inconnu", async () => {
+  freshState();
+  t.state.user = "alice";
+  const reply = (body, status = 200) => ({ ok: status >= 200 && status < 300, status, headers: { get: () => null }, json: async () => body });
+  const realFetch = w.fetch;
+  const pages = [];
+  w.fetch = async (url) => {
+    if (url.includes("/search/issues") && url.includes("merged%3A%3E%3D")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    if (url.includes("/search/issues") && url.includes("is%3Amerged")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    if (url.includes("/users/alice/repos")) {
+      const page = Number((url.match(/[?&]page=(\d+)/) || [])[1] || 1);
+      pages.push(page);
+      return page <= 10
+        ? reply(Array.from({ length: 100 }, (_, i) => ({ name: "repo-" + page + "-" + i, fork: false, stargazers_count: page * 100 + i })))
+        : reply([{ name: "repo-au-dela-limite", fork: false, stargazers_count: 99999 }]);
+    }
+    if (url.includes("/search/issues")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    if (url.includes("/repos/DarkAngelDaoud/badgequest-offline")) return reply({ stargazers_count: 1 });
+    if (url.includes("/search/commits")) return reply({ total_count: 0, items: [], incomplete_results: false });
+    throw new Error("Requête inattendue : " + url);
+  };
+  try {
+    await t.syncGithub(false);
+    equal(t.state.sync.data.bestStars, null, "aucun résultat présenté comme complet");
+    equal(pages, [1,2,3,4,5,6,7,8,9,10,11], "dix pages de données et une page de contrôle");
+  } finally { w.fetch = realFetch; freshState(); }
+});
+
 /* ---------- Lancement ---------- */
 async function run() {
   await loadApp();

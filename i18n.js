@@ -352,7 +352,7 @@ const I18N_EN = {
   "💾 Sauvegarde": "💾 Backup",
   "💾 Sauvegarde lancée : vérifie tes téléchargements": "💾 Backup started: check your downloads",
   " (liste et graphiques : les 100 plus récentes)": " (list and charts: the 100 most recent)",
-  "Les étoiles et Quickdraw sont cherchés dans tes 100 dépôts et 100 issues ou PR les plus récents : un succès plus ancien peut manquer, coche-le alors toi-même.": "Stars and Quickdraw are looked up in your 100 most recent repositories and 100 most recent issues or PRs: an older success may be missed, so check it yourself.",
+  "Les étoiles sont cherchées dans tous tes dépôts publics originaux (jusqu'à 1 000) ; Quickdraw dans tes 100 issues ou PR les plus récentes. Si la recherche des étoiles est incomplète, la valeur reste inconnue.": "Stars are checked across all your original public repositories (up to 1,000); Quickdraw checks your 100 most recent issues or PRs. If the star search is incomplete, its value stays unknown.",
   "⬆️ Remplacer ta progression ?": "⬆️ Replace your progress?",
   "Compare avant d'accepter. Ta progression actuelle sera gardée en copie de secours.": "Compare before accepting. Your current progress will be kept as a safety copy.",
   "Maintenant": "Now",

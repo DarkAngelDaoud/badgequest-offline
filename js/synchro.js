@@ -52,6 +52,51 @@ function localDayKey(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
+const REPO_PAGE_SIZE = 100;
+const REPO_MAX_PAGES = 10;
+
+/* Calcule Starstruck uniquement après avoir parcouru tous les dépôts publics possédés.
+   Une page manquante, une réponse invalide ou plus de 1 000 dépôts rend le résultat inconnu :
+   on ne publie jamais un maximum calculé sur un échantillon incomplet. */
+async function fetchBestStars(user) {
+  const u = encodeURIComponent(user);
+  const best = { stars: 0, name: "" };
+
+  for (let page = 1; page <= REPO_MAX_PAGES + 1; page++) {
+    let repos;
+    try {
+      repos = await ghGet(`/users/${u}/repos?per_page=${REPO_PAGE_SIZE}&type=owner&sort=updated&page=${page}`);
+    } catch (e) {
+      return { bestStars: null, bestRepo: null };
+    }
+    if (!Array.isArray(repos)) return { bestStars: null, bestRepo: null };
+
+    // La page 11 sert uniquement à vérifier que les 1 000 premières entrées étaient exhaustives.
+    if (page > REPO_MAX_PAGES) {
+      return repos.length === 0
+        ? { bestStars: best.stars, bestRepo: best.name }
+        : { bestStars: null, bestRepo: null };
+    }
+
+    for (const repo of repos) {
+      if (!repo || typeof repo.fork !== "boolean") return { bestStars: null, bestRepo: null };
+      if (repo.fork) continue;
+      const stars = Number(repo.stargazers_count);
+      if (!Number.isSafeInteger(stars) || stars < 0) return { bestStars: null, bestRepo: null };
+      if (stars > best.stars) {
+        best.stars = stars;
+        best.name = String(repo.name || "");
+      }
+    }
+
+    if (repos.length < REPO_PAGE_SIZE) {
+      return { bestStars: best.stars, bestRepo: best.name };
+    }
+  }
+
+  return { bestStars: null, bestRepo: null };
+}
+
 async function fetchGithubStats(user, now = new Date()) {
   const u = encodeURIComponent(user);
   const q = (value) => encodeURIComponent(value).replace(/%20/g, "+");
@@ -114,21 +159,9 @@ async function fetchGithubStats(user, now = new Date()) {
   const prs = historyFetched === 0 && !prsComplete ? null : compacted;
 
   // Les autres métriques restent indépendantes : leur indisponibilité ne doit pas effacer l'historique déjà lu.
-  let bestStars = null, bestRepo = null;
-  try {
-    const repos = await ghGet(`/users/${u}/repos?per_page=100&type=owner&sort=updated`);
-    const best = { stars: 0, name: "" };
-    (Array.isArray(repos) ? repos : []).forEach((r) => {
-      if (r && Number(r.stargazers_count) > best.stars) {
-        best.stars = Number(r.stargazers_count);
-        best.name = String(r.name || "");
-      }
-    });
-    bestStars = best.stars;
-    bestRepo = best.name;
-  } catch (e) {
-    // Facultatif : la valeur précédente sera conservée si elle existe.
-  }
+  const starStats = await fetchBestStars(user);
+  const bestStars = starStats.bestStars;
+  const bestRepo = starStats.bestRepo;
 
   let quickdraw = null, quickUrl = null;
   try {
