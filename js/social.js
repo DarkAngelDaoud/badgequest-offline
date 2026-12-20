@@ -78,7 +78,9 @@ async function fetchPublicProfile(user, full = true) {
   let quickdraw = null;
   if (full) {
     const closed = await ghGet(`/search/issues?q=${q(`author:${login} is:closed`)}&per_page=100&sort=created&order=desc`);
-    quickdraw = (closed.items || []).some((it) => it.closed_at && (Date.parse(it.closed_at) - Date.parse(it.created_at)) < 5 * 60 * 1000);
+    quickdraw = closed.incomplete_results === true || !Array.isArray(closed.items)
+      ? null
+      : closed.items.some(isQuickdrawItem);
   }
   return {
     user: login,

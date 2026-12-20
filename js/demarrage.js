@@ -99,7 +99,7 @@ if (TEST_MODE) {
     dailyIndexFor, completeDaily, compactPrs, countHumanCoCommits, feteFor, applyFete, weeklyCounts, renderCommand,
     drawShareCard, runShortcut, todayKey, prsByDay, calLevel, contributionStreak,
     estimateTier, profileLink, fetchPublicBestRepo, openProfile, closeProfile, addFriend, removeFriend, refreshFriends,
-    applySync, newBadges, backupDue, renderBackup, autoBackupIfDue, renderSync, forecastPullShark, syncGithub, isOnline,
+    applySync, newBadges, backupDue, renderBackup, autoBackupIfDue, renderSync, renderChart, csvCell, buildStatsCsv, isQuickdrawItem, forecastPullShark, syncGithub, isOnline,
     get syncPending() { return syncPending; }
   };
 }

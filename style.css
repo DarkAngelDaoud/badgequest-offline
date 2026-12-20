@@ -13,6 +13,7 @@
   --muted: #9DB2C4;
   --track: #223447;
   --accent: #0B6B3E;
+  --bar-best: #6FE0A6;
   --accent-2: #0B6B3E;
   --accent-hover: #0D7D49;
   --green: #6FE0A6;
@@ -39,6 +40,7 @@
   --muted: #4F6172;
   --track: #DCE4EC;
   --accent-hover: #095A34;
+  --bar-best: #0B6B3E;
   --blue: #054571;
   --warning: #7A4A06;
   --danger: #B3261E;
@@ -67,6 +69,7 @@
     --btn-2-hover: #DCE4EC;
     --shadow: 0 1px 2px rgba(5,69,113,.08);
     --green: #0B6B3E;
+    --bar-best: #0B6B3E;
   }
 }
 
@@ -378,6 +381,7 @@ a:focus-visible, summary:focus-visible, label.button:focus-within, [tabindex]:fo
   --btn-2: #1e1035;
   --btn-2-hover: #2a1648;
   --bar: #c026d3;
+  --bar-best: #ff79d2;
   --shadow: 0 10px 30px #ff2bd622;
 }
 :root[data-theme="deep"] {
@@ -393,6 +397,7 @@ a:focus-visible, summary:focus-visible, label.button:focus-within, [tabindex]:fo
   --track: #1a1a1a;
   --btn-2: #141414;
   --btn-2-hover: #1f1f1f;
+  --bar-best: #6FE0A6;
   --shadow: none;
 }
 :root[data-theme="pastel"] {
@@ -416,6 +421,7 @@ a:focus-visible, summary:focus-visible, label.button:focus-within, [tabindex]:fo
   --btn-2: #f5ebf8;
   --btn-2-hover: #eddcf2;
   --bar: #9d4edd;
+  --bar-best: #6b21a8;
   --shadow: 0 8px 24px #9d4edd1f;
 }
 
@@ -897,6 +903,8 @@ pre {
 .chart-svg .axis { fill: var(--muted); font-size: 9px; font-variant-numeric: tabular-nums; }
 .chart-svg .value { fill: var(--text); font-size: 10px; font-weight: 700; }
 .chart-svg .bar { fill: var(--bar); }
+.chart-svg .bar.best { fill: var(--bar-best); }
+.chart-svg .avg-line { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 3; opacity: 0.75; }
 .chart-svg .hit { fill: transparent; cursor: pointer; }
 .chart-svg .hit.on { fill: color-mix(in srgb, var(--text) 7%, transparent); }
 .chart-tip {
