@@ -172,6 +172,8 @@ test("Graphique : écart S-1 placé après cette semaine et décimales localisé
   let summary = $("chart-summary").textContent;
   assert(summary.startsWith("2 cette semaine (+1 vs S-1) • 3 sur 8 semaines"), summary);
   assert(summary.includes("moy. 0,4/sem."), summary);
+  const quickdrawChip = [...w.document.querySelectorAll("#sync-chips .sync-chip")].find((el) => el.textContent.includes("Quickdraw"));
+  assert(quickdrawChip && quickdrawChip.firstElementChild.textContent === "?", "Quickdraw inconnu doit afficher ?");
   $("lang-btn").click();
   summary = $("chart-summary").textContent;
   assert(summary.startsWith("2 this week (+1 vs previous week) • 3 over 8 weeks"), summary);
@@ -188,7 +190,12 @@ test("Graphique : la meilleure semaine garde un contraste dédié dans chaque th
   themes.forEach((theme) => {
     root.dataset.theme = theme;
     const value = w.getComputedStyle(root).getPropertyValue("--bar-best").trim();
-    assert(/^#[0-9a-f]{6}$/i.test(value), `${theme} : couleur dédiée absente (${value})`);
+    const card = w.getComputedStyle(root).getPropertyValue("--card").trim();
+    assert(/^#[0-9a-f]{6}$/i.test(value) && /^#[0-9a-f]{6}$/i.test(card), `${theme} : couleur ou fond non hexadécimal`);
+    const luminance = (hex) => hex.match(/[0-9a-f]{2}/gi).map((part) => parseInt(part, 16) / 255).map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const l1 = luminance(value), l2 = luminance(card);
+    const contrast = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    assert(contrast >= 3, `${theme} : contraste ${contrast.toFixed(2)} inférieur à 3`);
     colors.push(value.toLowerCase());
   });
   assert(colors[0] !== colors[1], "thèmes sombre et clair doivent utiliser des couleurs adaptées");
