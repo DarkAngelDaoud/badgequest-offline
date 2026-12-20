@@ -39,7 +39,7 @@ async function fetchPublicBestRepo(user) {
 
   for (let page = 1; page <= PUBLIC_REPO_SEARCH_MAX_PAGES; page++) {
     const result = await ghGet("/search/repositories?q=" + q("user:" + user + " fork:true") + "&per_page=" + PUBLIC_REPO_SEARCH_PAGE_SIZE + "&page=" + page + "&sort=stars&order=desc");
-    if (!result || result.incomplete_results === true || !Array.isArray(result.items)) return null;
+    if (!result || result.incomplete_results !== false || !Array.isArray(result.items) || result.items.length > PUBLIC_REPO_SEARCH_PAGE_SIZE || result.total_count == null) return null;
 
     const count = Number(result.total_count);
     if (!Number.isInteger(count) || count < 0) return null;
@@ -332,7 +332,7 @@ function removeFriend(user) {
   $("friend-user").focus();
 }
 
-/* Relit les amis un par un (2 appels chacun). S'arrête net si GitHub limite. */
+/* Relit les amis un par un (profil + deux recherches Search API). S'arrête net si GitHub limite. */
 async function refreshFriends() {
   if (friendsBusy || !state.friends.length) return;
   if (!navigator.onLine) { toast(T("Hors ligne : la synchro reprendra avec Internet."), true); return; }
