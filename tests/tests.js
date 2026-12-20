@@ -333,6 +333,12 @@ test("Starstruck public : recherche triée, forks exclus et pagination contrôl�
   } finally {
     w.fetch = realFetch;
   }
+  w.fetch = async () => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => ({ total_count: 0, items: [] }) });
+  try {
+    equal(await t.fetchPublicBestRepo("bob"), null, "indicateur incomplete_results absent = inconnu");
+  } finally {
+    w.fetch = realFetch;
+  }
 });
 
 test("Amis suivis : une recherche Starstruck incomplète conserve la valeur précédente", async () => {
@@ -341,7 +347,7 @@ test("Amis suivis : une recherche Starstruck incomplète conserve la valeur pré
   const realFetch = w.fetch;
   w.fetch = async (url) => {
     if (url.includes("/users/eve")) return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ login: "Eve", name: "" }) };
-    if (url.includes("/search/repositories")) return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ total_count: 2, incomplete_results: true, items: [] }) };
+    if (url.includes("/search/repositories")) return { ok: false, status: 403, headers: { get: () => null }, json: async () => ({ message: "rate limit" }) };
     return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ total_count: 8, incomplete_results: false, items: [] }) };
   };
   try {
