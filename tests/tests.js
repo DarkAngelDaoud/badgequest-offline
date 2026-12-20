@@ -286,10 +286,11 @@ test("Profil public : badges estimés et lien partageable", async () => {
   // Profil d'un autre pseudo : API GitHub simulée
   const realFetch = w.fetch;
   w.fetch = async (url) => {
-    const body = url.includes("/users/bob/repos") ? [{ name: "lib", stargazers_count: 40 }]
+    const body = url.includes("/search/repositories")
+      ? { total_count: 1, incomplete_results: false, items: [{ name: "lib", stargazers_count: 40, fork: false }] }
       : url.includes("/users/bob") ? { login: "Bob", name: "Bob Martin" }
-      : url.includes("is%3Amerged") || url.includes("is:merged") ? { total_count: 1, items: [] }
-      : { total_count: 0, items: [] };
+      : url.includes("is%3Amerged") || url.includes("is:merged") ? { total_count: 1, incomplete_results: false, items: [] }
+      : { total_count: 0, incomplete_results: false, items: [] };
     return { ok: true, status: 200, headers: { get: () => null }, json: async () => body };
   };
   try {
@@ -302,16 +303,69 @@ test("Profil public : badges estimés et lien partageable", async () => {
   }
 });
 
+test("Starstruck public : recherche triée, forks exclus et pagination contrôlée", async () => {
+  const realFetch = w.fetch;
+  let calls = 0;
+  w.fetch = async (url) => {
+    calls++;
+    const page = Number(/[?&]page=(\d+)/.exec(url)?.[1] || 1);
+    const items = page === 1
+      ? Array.from({ length: 100 }, (_, i) => ({ name: "fork-" + i, stargazers_count: 200 - i, fork: true }))
+      : [{ name: "source", stargazers_count: 50, fork: false }];
+    return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ total_count: 101, incomplete_results: false, items }) };
+  };
+  try {
+    const best = await t.fetchPublicBestRepo("bob");
+    equal(best, { stars: 50, name: "source" }, "dépôt original trouvé page 2 après les forks");
+    equal(calls, 2, "pagination arrêtée au premier dépôt original");
+  } finally {
+    w.fetch = realFetch;
+  }
+  w.fetch = async () => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => ({ total_count: 1, incomplete_results: true, items: [{ name: "maybe", stargazers_count: 99, fork: false }] }) });
+  try {
+    equal(await t.fetchPublicBestRepo("bob"), null, "résultat incomplet = inconnu");
+  } finally {
+    w.fetch = realFetch;
+  }
+  w.fetch = async () => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => ({ total_count: 1, incomplete_results: false, items: [{ name: "missing-flag", stargazers_count: 99 }] }) });
+  try {
+    equal(await t.fetchPublicBestRepo("bob"), null, "champ fork absent = inconnu");
+  } finally {
+    w.fetch = realFetch;
+  }
+});
+
+test("Amis suivis : une recherche Starstruck incomplète conserve la valeur précédente", async () => {
+  freshState();
+  t.state.friends = [{ user: "Eve", at: 0, error: "", data: { mergedPrs: 5, bestStars: 77, bestRepo: "ancien", bestStarsStale: false, prs: [] } }];
+  const realFetch = w.fetch;
+  w.fetch = async (url) => {
+    if (url.includes("/users/eve")) return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ login: "Eve", name: "" }) };
+    if (url.includes("/search/repositories")) return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ total_count: 2, incomplete_results: true, items: [] }) };
+    return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ total_count: 8, incomplete_results: false, items: [] }) };
+  };
+  try {
+    await t.refreshFriends();
+    equal([t.state.friends[0].data.bestStars, t.state.friends[0].data.bestRepo, t.state.friends[0].data.bestStarsStale], [77, "ancien", true], "ancienne valeur conservée et marquée");
+    const saved = t.normalizeState(JSON.parse(JSON.stringify(t.state)));
+    equal(saved.friends[0].data.bestStarsStale, true, "marqueur conservé après normalisation");
+    assert($("friend-list").textContent.includes("valeur précédente conservée"), "état ancien visible");
+  } finally {
+    w.fetch = realFetch;
+  }
+});
+
 test("Amis suivis : ajout, classement, retrait et limite de 5", async () => {
   freshState();
   t.state.user = 'Alice'; t.state.sync = { at: Date.now(), user: 'Alice', data: { mergedPrs: 20, bestStars: 3, quickdraw: true, prs: [] } };
   const realFetch = w.fetch;
   w.fetch = async (url) => {
-    const who = (/users\/([^/?]+)/.exec(url) || /author%3A([^+&]+)/.exec(url) || /author:([^+& ]+)/.exec(url) || [])[1] || "";
-    if (who === "ghost") return { ok: false, status: 404, headers: { get: () => null }, json: async () => ({}) };
+    const who = (/users\/([^/?]+)/.exec(url) || /author%3A([^+&]+)/.exec(url) || /user%3A([^+&]+)/.exec(url) || /author:([^+& ]+)/.exec(url) || [])[1] || "";
+    if (who.toLowerCase() === "ghost") return { ok: false, status: 404, headers: { get: () => null }, json: async () => ({}) };
     const prs = { carol: 40, dan: 2 }[who.toLowerCase()] || 0;
-    const body = url.includes("/repos") ? [{ name: "x", stargazers_count: 1 }]
-      : url.includes("/search/") ? { total_count: prs, items: [] }
+    const body = url.includes("/search/repositories")
+      ? { total_count: 1, incomplete_results: false, items: [{ name: "x", stargazers_count: 1, fork: false }] }
+      : url.includes("/search/") ? { total_count: prs, incomplete_results: false, items: [] }
       : { login: who.charAt(0).toUpperCase() + who.slice(1), name: "" };
     return { ok: true, status: 200, headers: { get: () => null }, json: async () => body };
   };
