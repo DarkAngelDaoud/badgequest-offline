@@ -1174,7 +1174,7 @@ test("Starstruck : parcourt la page suivante pour trouver un ancien dépôt trè
     if (url.includes("/search/issues") && url.includes("merged%3A%3E%3D")) return reply({ total_count: 0, items: [], incomplete_results: false });
     if (url.includes("/search/issues") && url.includes("is%3Amerged")) return reply({ total_count: 0, items: [], incomplete_results: false });
     if (url.includes("/users/alice/repos")) {
-      const page = Number((url.match(/[?&]page=(\\d+)/) || [])[1] || 1);
+      const page = Number((url.match(/[?&]page=(\d+)/) || [])[1] || 1);
       pages.push(page);
       if (page === 1) return reply(Array.from({ length: 100 }, (_, i) => ({ name: "recent-" + i, fork: false, stargazers_count: i })));
       if (page === 2) return reply([{ name: "ancien-tres-etoile", fork: false, stargazers_count: 800 }, { name: "fork", fork: true, stargazers_count: 900 }]);
@@ -1206,7 +1206,7 @@ test("Starstruck : une erreur en pagination conserve la dernière valeur complè
     if (url.includes("/search/issues") && url.includes("merged%3A%3E%3D")) return reply({ total_count: 0, items: [], incomplete_results: false });
     if (url.includes("/search/issues") && url.includes("is%3Amerged")) return reply({ total_count: 0, items: [], incomplete_results: false });
     if (url.includes("/users/alice/repos")) {
-      const page = Number((url.match(/[?&]page=(\\d+)/) || [])[1] || 1);
+      const page = Number((url.match(/[?&]page=(\d+)/) || [])[1] || 1);
       if (page === 1) return reply(Array.from({ length: 100 }, (_, i) => ({ name: "repo-" + i, fork: false, stargazers_count: 100 + i })));
       return reply({}, 403);
     }
@@ -1232,7 +1232,7 @@ test("Starstruck : au-delà de 1 000 dépôts, le résultat reste inconnu", asyn
     if (url.includes("/search/issues") && url.includes("merged%3A%3E%3D")) return reply({ total_count: 0, items: [], incomplete_results: false });
     if (url.includes("/search/issues") && url.includes("is%3Amerged")) return reply({ total_count: 0, items: [], incomplete_results: false });
     if (url.includes("/users/alice/repos")) {
-      const page = Number((url.match(/[?&]page=(\\d+)/) || [])[1] || 1);
+      const page = Number((url.match(/[?&]page=(\d+)/) || [])[1] || 1);
       pages.push(page);
       return page <= 10
         ? reply(Array.from({ length: 100 }, (_, i) => ({ name: "repo-" + page + "-" + i, fork: false, stargazers_count: page * 100 + i })))
