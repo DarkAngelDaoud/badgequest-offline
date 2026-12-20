@@ -24,18 +24,57 @@ function estimateTier(id, n) {
   return q.tiers ? q.tiers.filter((v) => n >= v).length : (n ? 1 : 0);
 }
 
-/* Données publiques d'un pseudo. full = aussi Quickdraw et les 5 dernières PR (une recherche de plus). */
+/* Recherche les dépôts publics possédés, forks inclus dans la requête puis exclus du calcul.
+   Le tri par étoiles permet de s'arrêter au premier dépôt original : c'est le maximum.
+   GitHub Search expose au plus 1 000 résultats ; au-delà, si aucun dépôt original n'a été trouvé,
+   le résultat reste inconnu. */
+const PUBLIC_REPO_SEARCH_PAGE_SIZE = 100;
+const PUBLIC_REPO_SEARCH_MAX_PAGES = 10;
+
+async function fetchPublicBestRepo(user) {
+  const q = (s) => encodeURIComponent(s).replace(/%20/g, "+");
+  let totalCount = null;
+  let fetched = 0;
+  let previousStars = Infinity;
+
+  for (let page = 1; page <= PUBLIC_REPO_SEARCH_MAX_PAGES; page++) {
+    const result = await ghGet("/search/repositories?q=" + q("user:" + user + " fork:true") + "&per_page=" + PUBLIC_REPO_SEARCH_PAGE_SIZE + "&page=" + page + "&sort=stars&order=desc");
+    if (!result || result.incomplete_results !== false || !Array.isArray(result.items) || result.items.length > PUBLIC_REPO_SEARCH_PAGE_SIZE || result.total_count == null) return null;
+
+    const count = Number(result.total_count);
+    if (!Number.isInteger(count) || count < 0) return null;
+    if (totalCount == null) totalCount = count;
+    else if (count !== totalCount) return null;
+
+    for (const repo of result.items) {
+      if (!repo || typeof repo.fork !== "boolean" || repo.stargazers_count == null || repo.stargazers_count === "") return null;
+      const stars = Number(repo.stargazers_count);
+      if (!Number.isFinite(stars) || stars < 0 || stars > previousStars) return null;
+      previousStars = stars;
+      if (repo.fork === false) return { stars, name: String(repo.name || "") };
+    }
+
+    fetched += result.items.length;
+    if (fetched === totalCount) return { stars: 0, name: "" };
+    if (result.items.length !== PUBLIC_REPO_SEARCH_PAGE_SIZE || fetched > totalCount) return null;
+  }
+  return null;
+}
+
+/* Données publiques d'un pseudo. full ajoute Quickdraw et les 5 dernières PR. */
 async function fetchPublicProfile(user, full = true) {
   const u = encodeURIComponent(user);
   const q = (s) => encodeURIComponent(s).replace(/%20/g, "+");
   const info = await ghGet(`/users/${u}`); // 404 si le pseudo n'existe pas
   const login = String(info.login || user);
   const merged = await ghGet(`/search/issues?q=${q(`author:${login} type:pr is:merged`)}&per_page=${full ? 5 : 1}&sort=created&order=desc`);
-  const repos = await ghGet(`/users/${u}/repos?per_page=100&type=owner&sort=updated`);
-  let best = { stars: 0, name: "" };
-  (Array.isArray(repos) ? repos : []).forEach((r) => {
-    if (r && r.stargazers_count > best.stars) best = { stars: r.stargazers_count, name: String(r.name || "") };
-  });
+  let best = { stars: null, name: "" };
+  try {
+    const found = await fetchPublicBestRepo(login);
+    if (found) best = found;
+  } catch (e) {
+    // Starstruck est facultatif : une erreur ou une réponse incomplète reste inconnue.
+  }
   let quickdraw = null;
   if (full) {
     const closed = await ghGet(`/search/issues?q=${q(`author:${login} is:closed`)}&per_page=100&sort=created&order=desc`);
@@ -47,6 +86,7 @@ async function fetchPublicProfile(user, full = true) {
     mergedPrs: Number(merged.total_count) || 0,
     bestStars: best.stars,
     bestRepo: best.name,
+    bestStarsStale: false,
     quickdraw,
     prs: full ? compactPrs(merged.items).slice(0, 5) : [],
     at: Date.now()
@@ -85,9 +125,10 @@ function profileBadgeLine(id, p) {
     } else {
       const t = estimateTier(id, n);
       got = t >= 1;
-      detail.textContent = got
+      const stale = id === "starstruck" && p.bestStarsStale ? " • " + T("valeur précédente conservée") : "";
+      detail.textContent = (got
         ? T("{n} {unit} • palier {tier}", { n, unit, tier: tierName(t - 1) })
-        : T("{n} {unit} • pas encore ({goal} pour l'obtenir)", { n, unit, goal: q.tiers[0] });
+        : T("{n} {unit} • pas encore ({goal} pour l'obtenir)", { n, unit, goal: q.tiers[0] })) + stale;
     }
   }
   li.classList.toggle("got", got);
@@ -227,8 +268,9 @@ function renderFriends() {
     name.textContent = r.me ? T("{user} (toi)", { user: r.user }) : r.user;
     const detail = document.createElement("small");
     const earned = earnedBadges(r.data);
+    const stars = knownCountText(r.data && r.data.bestStars) + (r.data && r.data.bestStarsStale ? " • " + T("valeur précédente conservée") : "");
     detail.textContent = r.data
-      ? T("{n} PR fusionnées • ⭐ {stars} • {b} badge(s)", { n: knownCountText(r.data.mergedPrs), stars: knownCountText(r.data.bestStars), b: earned.length })
+      ? T("{n} PR fusionnées • ⭐ {stars} • {b} badge(s)", { n: knownCountText(r.data.mergedPrs), stars, b: earned.length })
       : r.error || T("Pas encore lu : touche « Actualiser »");
     text.append(name, detail);
     const logos = document.createElement("span");
@@ -290,7 +332,7 @@ function removeFriend(user) {
   $("friend-user").focus();
 }
 
-/* Relit les amis un par un (2 appels chacun). S'arrête net si GitHub limite. */
+/* Relit les amis un par un (profil + deux recherches Search API). S'arrête net si GitHub limite. */
 async function refreshFriends() {
   if (friendsBusy || !state.friends.length) return;
   if (!navigator.onLine) { toast(T("Hors ligne : la synchro reprendra avec Internet."), true); return; }
@@ -304,6 +346,11 @@ async function refreshFriends() {
       renderFriends();
       try {
         const data = await fetchPublicProfile(f.user, false);
+        if (data.bestStars == null && f.data && f.data.bestStars != null) {
+          data.bestStars = f.data.bestStars;
+          data.bestRepo = f.data.bestRepo || "";
+          data.bestStarsStale = true;
+        }
         Object.assign(f, { user: data.user, data, at: data.at, error: "" });
         done++;
       } catch (e) {

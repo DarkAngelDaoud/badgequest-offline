@@ -67,7 +67,8 @@ function cleanStats(d) {
     historyTotal: d.historyTotal == null ? (legacyComplete ? prs.length : null) : cleanCount(d.historyTotal),
     historyFetched: d.historyFetched == null ? (Array.isArray(prs) ? prs.length : 0) : cleanCount(d.historyFetched),
     historySince: cleanDay(d.historySince),
-    historyStale: d.historyStale === true
+    historyStale: d.historyStale === true,
+    bestStarsStale: d.bestStarsStale === true
   });
   if ("quickUrl" in d) out.quickUrl = cleanGithubUrl(d.quickUrl);
   if ("projectStars" in d) out.projectStars = d.projectStars == null ? null : cleanCount(d.projectStars);

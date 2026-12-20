@@ -73,6 +73,7 @@ const I18N_EN = {
   "Suis jusqu'à 5 pseudos GitHub pour comparer vos badges, classés par PR fusionnées. Touche un ami pour voir son profil.": "Follow up to 5 GitHub usernames to compare your badges, ranked by merged PRs. Tap a friend to see their profile.",
   "Pseudo GitHub d'un ami": "A friend's GitHub username",
   "➕ Suivre": "➕ Follow",
+  "valeur précédente conservée": "previous value retained",
   "non vérifié": "not checked",
   "repéré ✓": "spotted ✓",
   "pas encore": "not yet",
