@@ -86,7 +86,7 @@ if (browserName !== "webkit") {
   const name = "Accessibilité : prefers-reduced-motion désactive animations et célébrations";
   const ctx = await browser.newContext({ ...options, reducedMotion: "reduce" });
   const app = await ctx.newPage();
-  await app.route(/api\\.github\\.com/, (route) => route.abort());
+  await app.route(/api\.github\.com/, (route) => route.abort());
   try {
     await app.goto(`http://localhost:${port}/index.html?test`);
     await app.waitForFunction(() => window.__BQ_TEST__);
