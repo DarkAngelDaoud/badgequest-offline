@@ -48,6 +48,20 @@ test("Les 7 badges s'affichent sur l'accueil", () => {
   equal(w.document.querySelectorAll("#quest-list .quest-item").length, 7, "nombre de quêtes");
 });
 
+test("Accessibilité : aucune célébration animée si la réduction des mouvements est active", () => {
+  freshState();
+  const originalMatchMedia = w.matchMedia;
+  w.matchMedia = (query) => ({ matches: query === "(prefers-reduced-motion: reduce)", media: query });
+  try {
+    t.toggleQuest(t.questById("quickdraw"), true);
+    equal(w.document.querySelectorAll(".confetti").length, 0, "aucun confetti");
+    assert(!w.document.querySelector(".badge-logo.pop"), "aucune classe d'animation pop");
+  } finally {
+    w.matchMedia = originalMatchMedia;
+    freshState();
+  }
+});
+
 test("Cocher un badge donne de l'XP et le note dans le journal", () => {
   freshState();
   const before = t.computeXp();
