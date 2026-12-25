@@ -17,7 +17,7 @@ function defaultState() {
     sound: true, vibrate: true, wakeLock: true,
     steps: {},   // { idQuête: [true, false, …] } étapes cochées
     counts: {},  // { idQuête: nombre } compteur pour les paliers
-    theme: "auto",
+    theme: "light",
     lang: null, // "fr" ou "en" (null = langue du navigateur)
     reminder: { on: false, time: "19:00", lastDay: null },
     daily: null, // { day, idx, done, swapped } objectif du jour
@@ -107,7 +107,7 @@ function normalizeState(raw) {
   Object.keys(s.steps).forEach((k) => { if (Array.isArray(s.steps[k])) s.steps[k] = s.steps[k].slice(0, 50).map(Boolean); else delete s.steps[k]; });
   s.counts = isObj(s.counts) ? s.counts : {};
   Object.keys(s.counts).forEach((k) => { s.counts[k] = cleanCount(s.counts[k]); });
-  if (!THEMES.some((t) => t.id === s.theme)) s.theme = "auto";
+  if (!THEMES.some((t) => t.id === s.theme)) s.theme = "light";
   if (!["fr", "en"].includes(s.lang)) s.lang = null;
   s.reminder = Object.assign({ on: false, time: "19:00", lastDay: null }, isObj(s.reminder) ? s.reminder : {});
   s.reminder.on = s.reminder.on === true;

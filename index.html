@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr" data-theme="auto">
+<html lang="fr" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://github.com https://avatars.githubusercontent.com; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'" />
@@ -73,6 +73,44 @@
               </div>
               <div id="theme-options" class="theme-options"></div>
               <label id="fete-choix" class="fete-choix hidden"><input id="fete-on" type="checkbox" /> 🎉 Thème de fête</label>
+              <div id="fete-panel" class="fete-panel">
+                <div class="fete-panel-head">
+                  <strong>Thème de fête</strong>
+                  <span id="fete-state" class="fete-state">Automatique</span>
+                </div>
+                <label class="fete-lbl" for="fete-mode">Thème affiché</label>
+                <select id="fete-mode" class="fete-select">
+                  <option value="auto">Automatique (saisons et fêtes)</option>
+                  <option value="season">Saison actuelle</option>
+                  <option value="off">Désactiver les décorations</option>
+                  <optgroup label="Saisons">
+                    <option value="printemps">Printemps — Jardins royaux</option>
+                    <option value="ete">Été — Jardins solaires</option>
+                    <option value="automne">Automne — Palais d'ambre</option>
+                    <option value="hiver">Hiver — Palais de cristal</option>
+                  </optgroup>
+                  <optgroup label="Fêtes et célébrations">
+                    <option value="ramadan">Ramadan — Lanternes</option>
+                    <option value="aid_fitr">Aïd al-Fitr</option>
+                    <option value="aid_adha">Aïd al-Adha</option>
+                    <option value="moharrem">1er Moharrem</option>
+                    <option value="mawlid">Mawlid</option>
+                    <option value="maroc">Fête nationale marocaine</option>
+                    <option value="yennayer">Yennayer (14 janvier)</option>
+                    <option value="mille_etoiles">Nouvel An — Mille Étoiles</option>
+                    <option value="neige">Fin d'année — Neige</option>
+                    <option value="zellige">Fin d'année — Zellige</option>
+                    <option value="feux">Nouvel An — Feux</option>
+                  </optgroup>
+                </select>
+                <label class="fete-lbl" for="fete-offset">Ajustement lunaire (jours)</label>
+                <select id="fete-offset" class="fete-select">
+                  <option value="-1">−1</option>
+                  <option value="0" selected>0</option>
+                  <option value="1">+1</option>
+                </select>
+                <p class="fete-note">Décoratif uniquement : dates calculées selon le calendrier Umm al-Qura (peut différer d'un jour de l'observation officielle au Maroc).</p>
+              </div>
             </div>
           </div>
         </div>
@@ -405,6 +443,7 @@
   <script src="js/chrono.js"></script>
   <script src="js/git.js"></script>
   <script src="js/sauvegarde.js"></script>
+  <script src="js/fete.js"></script>
   <script src="js/reglages.js"></script>
   <script src="js/synchro.js"></script>
   <script src="js/graphiques.js"></script>

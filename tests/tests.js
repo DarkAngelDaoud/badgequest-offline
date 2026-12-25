@@ -76,7 +76,7 @@ test("Une sauvegarde abîmée ne casse pas l'appli", () => {
   equal(s.completed, ["yolo"], "badges inconnus retirés");
   equal(s.streak.count, 4, "ancienne série reprise");
   equal(s.counts.pull_shark, 7, "compteur arrondi");
-  equal(s.theme, "auto", "thème invalide");
+  equal(s.theme, "light", "thème invalide");
   equal(s.lang, null, "langue invalide");
   equal(t.normalizeState(null).completed, [], "sauvegarde vide");
 });
@@ -314,7 +314,9 @@ test("Thèmes : les 6 palettes s'appliquent et le choix est retenu", () => {
   });
   equal(bgs.size, 5, "chaque thème a son fond");
   equal(JSON.parse(localStorage.getItem(t.STORAGE_KEY)).theme, "deep", "choix enregistré");
-  equal(t.normalizeState({ completed: [], theme: 'arc-en-ciel' }).theme, "auto", "thème inconnu");
+  equal(t.normalizeState({ completed: [], theme: 'arc-en-ciel' }).theme, "light", "thème inconnu");
+  equal(t.normalizeState({ completed: [], theme: "auto" }).theme, "auto", "choix auto existant préservé");
+  equal(t.normalizeState({ completed: [], theme: "dark" }).theme, "dark", "choix sombre existant préservé");
 });
 
 test("Guide Galaxy Brain : liens vers des Discussions sans réponse", () => {
@@ -488,17 +490,30 @@ test("Pair Extraordinaire : seuls les co-auteurs humains comptent", () => {
   equal(t.countHumanCoCommits(undefined), 0, "réponse vide");
 });
 
-test("Thème de fête : dates, choix et retour au thème habituel", async () => {
+test("Thème de fête (Lot 4) : saisons, fêtes marocaines, Mille Étoiles et choix manuel", async () => {
   freshState();
+  localStorage.removeItem("badgequest-fete");
+  localStorage.removeItem("badgequest-fete-offset");
   const at = (s) => t.feteFor(new Date(s));
-  equal([at("2026-12-16T23:59"), at("2026-12-24T12:00"), at("2026-12-25T00:01"), at("2027-01-01T00:01"), at("2027-01-10T23:59"), at("2027-01-11T00:01")], [null, "neige", "zellige", "feux", "feux", null], "décor selon la date");
+  equal([at("2026-12-16T23:59"), at("2026-12-17T00:01"), at("2026-12-26T10:00"), at("2027-01-01T00:01"), at("2027-01-10T23:59"), at("2027-01-11T10:00"), at("2027-01-14T10:00"), at("2027-05-01T10:00"), at("2027-07-15T10:00"), at("2027-10-31T10:00")], ["hiver", "mille_etoiles", "mille_etoiles", "mille_etoiles", "mille_etoiles", "maroc", "yennayer", "printemps", "ete", "maroc"], "décor selon la date");
   const root = $("fetev").ownerDocument.documentElement;
-  t.applyFete(new Date("2026-12-26T10:00")); equal(root.dataset.fete, "zellige", "décor posé");
+  t.applyFete(new Date("2026-12-26T10:00")); equal(root.dataset.fete, "mille_etoiles", "décor Mille Étoiles posé");
   $("fete-on").checked = false; $("fete-on").dispatchEvent(new Event("change"));
   t.applyFete(new Date("2026-12-26T10:00")); equal(root.dataset.fete, undefined, "décor coupé par le réglage");
+  localStorage.setItem("badgequest-fete", "0");
+  t.applyFete(new Date("2026-12-26T10:00")); equal(root.dataset.fete, undefined, "migration héritée 0 reste désactivée");
+  localStorage.setItem("badgequest-fete", "ramadan");
+  t.applyFete(new Date("2026-12-26T10:00")); equal(root.dataset.fete, "ramadan", "choix manuel Ramadan actif");
+  localStorage.setItem("badgequest-fete", "auto");
+  localStorage.setItem("badgequest-fete-offset", "1");
+  t.applyFete(new Date("2030-12-26T10:00")); equal(root.dataset.fete, "mille_etoiles", "ajustement lunaire +1");
+  localStorage.setItem("badgequest-fete-offset", "0");
+  t.applyFete(new Date("2030-12-26T10:00")); equal(root.dataset.fete, "ramadan", "ajustement lunaire 0");
   localStorage.removeItem("badgequest-fete");
-  t.applyFete(new Date("2027-01-11T10:00")); equal(root.dataset.fete, undefined, "retour au thème habituel");
-  assert($("fete-choix").classList.contains("hidden"), "réglage masqué hors des fêtes");
+  localStorage.removeItem("badgequest-fete-offset");
+  t.applyFete(new Date("2027-01-12T10:00")); equal(root.dataset.fete, "hiver", "retour saison hiver");
+  assert(!$("fete-choix").classList.contains("hidden"), "sélecteur accessible toute l'année");
+  assert(!/2027/.test($("fetev").textContent), "pas d'année figée dans les vœux");
 });
 
 test("Alerte nouveau badge : la synchro signale les paliers franchis", () => {
