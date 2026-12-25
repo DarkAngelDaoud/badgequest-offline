@@ -81,6 +81,38 @@ if (browserName !== "webkit") {
   } catch (e) { results.push({ name, ok: false, error: e.message }); }
   await app.close();
 }
+/* Petits écrans : la pastille de niveau ne recouvre ni le titre ni la ligne « Niveau • XP », avec ou sans thème de fête. */
+{
+  const name = "Petits écrans : la pastille de niveau ne recouvre aucun texte";
+  const app = await browser.newPage({ ...options, viewport: { width: 320, height: 800 } });
+  await app.route(/api\.github\.com/, (route) => route.abort());
+  try {
+    await app.goto(`http://localhost:${port}/index.html`);
+    await app.waitForTimeout(400);
+    for (const width of [320, 360, 412, 520, 600]) {
+      await app.setViewportSize({ width, height: 800 });
+      for (const fete of ["", "neige", "zellige"]) {
+        const bad = await app.evaluate((key) => {
+          const html = document.documentElement, $ = (q) => document.querySelector(q);
+          if (key) html.dataset.fete = key; else delete html.dataset.fete;
+          $("#level-name").textContent = "Merger confirmé";
+          $("#status-bar").textContent = "Niveau 12 • 12450 XP • Série : 128 jours";
+          const box = (q) => { const r = document.createRange(); r.selectNodeContents($(q)); return r.getBoundingClientRect(); };
+          const hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+          const items = ["#level-name", "#lang-btn", "#theme-btn"].map((q) => [q, $(q).getBoundingClientRect()]);
+          for (const [q, r] of items) {
+            if (r.left < 0 || r.right > innerWidth) return `${q} sort de l'écran`;
+            for (const text of [".brand h1", "#status-bar"]) if (hit(r, box(text))) return `${q} recouvre ${text}`;
+          }
+          return "";
+        }, fete);
+        if (bad) throw new Error(`${width} px, thème ${fete || "normal"} : ${bad}`);
+      }
+    }
+    results.push({ name, ok: true });
+  } catch (e) { results.push({ name, ok: false, error: e.message }); }
+  await app.close();
+}
 /* Réduction des mouvements : aucune animation ni célébration ne doit être déclenchée. */
 {
   const name = "Accessibilité : prefers-reduced-motion désactive animations et célébrations";
