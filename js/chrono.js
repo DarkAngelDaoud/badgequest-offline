@@ -3,6 +3,9 @@
 "use strict";
 
 /* ---------- Chrono (basé sur l'heure de fin : reste juste même en arrière-plan) ---------- */
+/* titre de la page hors chrono : celui de index.html */
+const TITRE_PAGE = document.title;
+
 function formatTime(sec) {
   const s = Math.max(0, Math.ceil(sec));
   return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
@@ -25,7 +28,7 @@ function renderTimer() {
     el.textContent = "05:00";
     $("timer-label").textContent = T("Prêt");
     $("pause-btn").textContent = T("⏸️ Pause");
-    document.title = "BadgeQuest Offline";
+    document.title = TITRE_PAGE;
     return;
   }
   el.textContent = formatTime(left);
@@ -37,7 +40,7 @@ function renderTimer() {
   $("timer-label").textContent = left <= 0
     ? T("{label} terminé", { label: T(t.label) })
     : T("{label}{paused} • fin prévue à {time}", { label: T(t.label), paused: paused ? T(" (en pause)") : "", time: nowHHMM(new Date(Date.now() + left * 1000)) });
-  document.title = left > 0 ? `${formatTime(left)} • BadgeQuest` : "BadgeQuest Offline";
+  document.title = left > 0 ? `${formatTime(left)} • BadgeQuest` : TITRE_PAGE;
 }
 
 function renderHomeTimer(t, left) {
