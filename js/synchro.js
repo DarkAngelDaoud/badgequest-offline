@@ -403,6 +403,7 @@ function resetForAccount() {
   next.completed = [];
   next.counts = {};
   next.steps = {};
+  next.confirmed = {};
   next.sync = null;
   next.lastAlert = null;
   return next;

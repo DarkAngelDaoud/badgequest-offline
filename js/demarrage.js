@@ -66,6 +66,7 @@ function init() {
   setupBackup();
   setupImport();
   setupAccount();
+  setupAdjust();
   setupProfile();
   setupFriends();
   setupLang();
@@ -99,7 +100,7 @@ if (TEST_MODE) {
     dailyIndexFor, nextGoal, completeDaily, compactPrs, countHumanCoCommits, feteFor, applyFete, weeklyCounts, renderCommand,
     drawShareCard, runShortcut, todayKey, prsByDay, calLevel, contributionStreak,
     estimateTier, profileLink, fetchPublicBestRepo, openProfile, closeProfile, addFriend, removeFriend, refreshFriends,
-    applySync, newBadges, backupDue, renderBackup, autoBackupIfDue, renderSync, renderChart, csvCell, buildStatsCsv, isQuickdrawItem, forecastPullShark, syncGithub, isOnline,
+    applySync, adjustedState, sourceLabel, newBadges, backupDue, renderBackup, autoBackupIfDue, renderSync, renderChart, csvCell, buildStatsCsv, isQuickdrawItem, forecastPullShark, syncGithub, isOnline,
     get syncPending() { return syncPending; }
   };
 }
