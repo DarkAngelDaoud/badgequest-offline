@@ -989,12 +989,23 @@ footer { padding: 8px 0 0; }
   h1 .muted { display: none; }
   #status-bar { font-size: 0.8rem; }
   .brand-logo { width: 38px; height: 38px; }
-  .level-chip { padding: 5px 10px; font-size: 0.75rem; }
+  /* La pastille de niveau passe sous le titre : à côté, elle recouvrait « Niveau • XP ». */
+  .hero-top { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
+  .hero-actions { display: contents; }
+  .brand, .lang-btn, .theme-wrap { grid-row: 1; }
+  .level-chip { grid-row: 2; grid-column: 1 / -1; justify-self: start; padding: 5px 10px; font-size: 0.75rem; }
+  .hero-top .fetev { max-width: 72%; }
   .shelf { gap: 6px; }
   button.shelf-item { padding: 8px 2px 6px; border-radius: 14px; }
   .shelf-name { font-size: 0.62rem; overflow-wrap: normal; word-break: normal; hyphens: auto; }
   .next-goal { flex-wrap: wrap; }
   .next-goal .small-btn { width: 100%; }
+}
+/* Très petits écrans : place pour le titre, même avec une police large. */
+@media (max-width: 360px) {
+  .brand { gap: 8px; }
+  .brand h1 { font-size: 1.05rem; }
+  .brand-logo { width: 32px; height: 32px; }
 }
 
 /* ----- Partage ----- */
@@ -1147,6 +1158,7 @@ body { font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-se
 :root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete=zellige] .hero-top{background:url(icons/fete-zellige.svg) right top/auto 150% no-repeat,var(--fbg)}
 :root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete=feux] .hero-top{background:url(icons/fete-toits.svg) left bottom/auto 22px repeat-x,url(icons/fete-feux.svg) right 22% top/auto 100% no-repeat,var(--fbg)}
 :root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete] .hero-top { color: var(--ffg); display: grid; grid-template-columns: 1fr auto; padding-bottom: 36px; }
+@media (max-width: 520px) { :root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete] .hero-top { grid-template-columns: minmax(0, 1fr) auto auto; } } /* après la règle générale, de même force */
 :root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete] .fetev { display: block; }
 :root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete] :is(#status-bar, .brand h1 .muted) { color: var(--fmu); }
 :root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete] .level-chip { background: var(--fbt); color: var(--fbf); }
