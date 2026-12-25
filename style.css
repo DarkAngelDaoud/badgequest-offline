@@ -1138,6 +1138,64 @@ body { font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-se
 :root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete] .theme-menu { color: var(--text); }
 :root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete="zellige"] .hero-top { background-size: 120px auto, auto; }
 
+
+/* Lot 4 (KVES-DNA-PRIVACY-2026-12-24) : 4 saisons, fêtes marocaines et calendrier musulman hors ligne (4 SVG historiques intacts) */
+:root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete=printemps]{--fbg:#E4F3EC;--fbg2:#F5FBF8;--ffg:#0E3B2B;--fmu:#2C5E4A;--ftr:rgba(14,59,43,.16);--fpr:#0B6B3E;--ftk:#B05E78;--fvo:#0E3B2B;--fbt:#0B6B3E;--fbf:#fff}
+:root[data-theme="dark"][data-fete=printemps]{--fbg:#12372A;--fbg2:#0B261C;--ffg:#F4FAF7;--fmu:#B9DDD0;--ftr:rgba(255,255,255,.2);--fpr:#6FE0A6;--ftk:#F4A9C0;--fvo:#F4FAF7}
+@media (prefers-color-scheme:dark){:root[data-theme="auto"][data-fete=printemps]{--fbg:#12372A;--fbg2:#0B261C;--ffg:#F4FAF7;--fmu:#B9DDD0;--ftr:rgba(255,255,255,.2);--fpr:#6FE0A6;--ftk:#F4A9C0;--fvo:#F4FAF7}}
+:root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete=printemps] .hero-top{background:radial-gradient(120% 90% at 90% 10%,rgba(232,165,186,.28),transparent 55%),linear-gradient(135deg,var(--fbg),var(--fbg2))}
+
+:root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete=ete]{--fbg:#DDF2F8;--fbg2:#F7F3E6;--ffg:#073A54;--fmu:#1F5C77;--ftr:rgba(7,58,84,.16);--fpr:#0C6E8F;--ftk:#C88A00;--fvo:#073A54;--fbt:#0C6E8F;--fbf:#fff}
+:root[data-theme="dark"][data-fete=ete]{--fbg:#0B3B50;--fbg2:#072A3A;--ffg:#F2FBFE;--fmu:#BFE4EE;--ftr:rgba(255,255,255,.2);--fpr:#5AD4E6;--ftk:#FFD27A;--fvo:#F2FBFE}
+@media (prefers-color-scheme:dark){:root[data-theme="auto"][data-fete=ete]{--fbg:#0B3B50;--fbg2:#072A3A;--ffg:#F2FBFE;--fmu:#BFE4EE;--ftr:rgba(255,255,255,.2);--fpr:#5AD4E6;--ftk:#FFD27A;--fvo:#F2FBFE}}
+:root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete=ete] .hero-top{background:radial-gradient(90% 110% at 88% 0%,rgba(255,210,122,.28),transparent 52%),linear-gradient(135deg,var(--fbg),var(--fbg2))}
+
+:root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete=automne]{--fbg:#F7E7D5;--fbg2:#F1D7C0;--ffg:#4E230E;--fmu:#764123;--ftr:rgba(78,35,14,.16);--fpr:#9A3E1A;--ftk:#9A5B13;--fvo:#4E230E;--fbt:#9A3E1A;--fbf:#fff}
+:root[data-theme="dark"][data-fete=automne]{--fbg:#432010;--fbg2:#2D150A;--ffg:#FFF6EC;--fmu:#EBC9AE;--ftr:rgba(255,255,255,.2);--fpr:#F0A05E;--ftk:#FFD27A;--fvo:#FFF6EC}
+@media (prefers-color-scheme:dark){:root[data-theme="auto"][data-fete=automne]{--fbg:#432010;--fbg2:#2D150A;--ffg:#FFF6EC;--fmu:#EBC9AE;--ftr:rgba(255,255,255,.2);--fpr:#F0A05E;--ftk:#FFD27A;--fvo:#FFF6EC}}
+:root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete=automne] .hero-top{background:radial-gradient(110% 100% at 92% 15%,rgba(196,102,45,.24),transparent 55%),linear-gradient(135deg,var(--fbg),var(--fbg2))}
+
+:root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete=hiver]{--fbg:#E3EEF8;--fbg2:#F7FAFD;--ffg:#102D4B;--fmu:#32506F;--ftr:rgba(16,45,75,.16);--fpr:#1A4E82;--ftk:#4B6B8F;--fvo:#102D4B;--fbt:#1A4E82;--fbf:#fff}
+:root[data-theme="dark"][data-fete=hiver]{--fbg:#102740;--fbg2:#0A1B2E;--ffg:#F5F9FD;--fmu:#C4D6EA;--ftr:rgba(255,255,255,.22);--fpr:#7EC0F2;--ftk:#D9E5F2;--fvo:#F5F9FD}
+@media (prefers-color-scheme:dark){:root[data-theme="auto"][data-fete=hiver]{--fbg:#102740;--fbg2:#0A1B2E;--ffg:#F5F9FD;--fmu:#C4D6EA;--ftr:rgba(255,255,255,.22);--fpr:#7EC0F2;--ftk:#D9E5F2;--fvo:#F5F9FD}}
+:root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete=hiver] .hero-top{background:radial-gradient(95% 110% at 88% 10%,rgba(180,210,240,.22),transparent 50%),linear-gradient(135deg,var(--fbg),var(--fbg2))}
+
+:root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete=ramadan]{--fbg:#182B54;--ffg:#fff;--fmu:#C8D9EE;--ftr:rgba(255,255,255,.2);--fpr:#4AD1CE;--ftk:#F2CF7E;--fvo:#F7E1A4;--fbt:#F2CF7E;--fbf:#12203E}
+:root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete=ramadan] .hero-top{background:radial-gradient(80% 100% at 86% 12%,rgba(242,207,126,.32),transparent 48%),linear-gradient(135deg,#142447,#114B5F)}
+
+:root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete=aid_fitr]{--fbg:#0B4D3A;--ffg:#fff;--fmu:#D0E9DF;--ftr:rgba(255,255,255,.2);--fpr:#F5CF76;--ftk:#F7C9D4;--fvo:#FBE3A7;--fbt:#F5CF76;--fbf:#073528}
+:root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete=aid_fitr] .hero-top{background:radial-gradient(90% 100% at 88% 15%,rgba(245,207,118,.34),transparent 50%),url(icons/fete-zellige.svg) right top/130px auto no-repeat,var(--fbg)}
+
+:root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete=aid_adha]{--fbg:#133F2E;--ffg:#fff;--fmu:#D6E5DC;--ftr:rgba(255,255,255,.2);--fpr:#E0A46B;--ftk:#F3D9B1;--fvo:#F5DEC0;--fbt:#E0A46B;--fbf:#102F23}
+:root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete=aid_adha] .hero-top{background:radial-gradient(95% 100% at 88% 15%,rgba(224,164,107,.3),transparent 52%),var(--fbg)}
+
+:root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete=moharrem]{--fbg:#14233C;--ffg:#fff;--fmu:#C8D4E6;--ftr:rgba(255,255,255,.2);--fpr:#DCE6F4;--ftk:#C8D4E6;--fvo:#EEF3FA;--fbt:#DCE6F4;--fbf:#14233C}
+:root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete=moharrem] .hero-top{background:radial-gradient(85% 95% at 85% 15%,rgba(220,230,244,.25),transparent 48%),linear-gradient(135deg,#0F1C31,#263B5E)}
+
+:root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete=mawlid]{--fbg:#0F4C54;--ffg:#fff;--fmu:#CBE4E6;--ftr:rgba(255,255,255,.2);--fpr:#F2CE7D;--ftk:#8EE0BA;--fvo:#F9E0A4;--fbt:#F2CE7D;--fbf:#0B363C}
+:root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete=mawlid] .hero-top{background:radial-gradient(85% 100% at 86% 18%,rgba(242,206,125,.3),transparent 50%),linear-gradient(135deg,#0F4C54,#145B4D)}
+
+:root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete=maroc]{--fbg:#7A1624;--ffg:#fff;--fmu:#F2D5D9;--ftr:rgba(255,255,255,.22);--fpr:#3ED08B;--ftk:#F4CE74;--fvo:#FBE09F;--fbt:#F4CE74;--fbf:#4A0D16}
+:root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete=maroc] .hero-top{background:url(icons/fete-zellige.svg) right top/130px auto no-repeat,linear-gradient(135deg,#7A1624,#0B4D35)}
+
+:root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete=yennayer]{--fbg:#6E331A;--ffg:#fff;--fmu:#F0D6C4;--ftr:rgba(255,255,255,.22);--fpr:#F2B84B;--ftk:#E4ECF7;--fvo:#F8D487;--fbt:#F2B84B;--fbf:#3B1B0D}
+:root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete=yennayer] .hero-top{background:repeating-linear-gradient(135deg,rgba(242,184,75,.12) 0 10px,transparent 10px 20px),linear-gradient(135deg,#7B3418,#1B3459)}
+
+:root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete=mille_etoiles]{--fbg:#1A1F4A;--ffg:#fff;--fmu:#D4D8F0;--ftr:rgba(255,255,255,.22);--fpr:#3DD68C;--ftk:#FFD27A;--fvo:#FFE29A;--fbt:#FFD27A;--fbf:#1A1F4A}
+:root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete=mille_etoiles] .hero-top{background:url(icons/fete-toits.svg) left bottom/auto 22px repeat-x,url(icons/fete-feux.svg) right 22% top/auto 100% no-repeat,linear-gradient(135deg,#10254D,#3E1F5C)}
+
+.fete-panel { border-top: 1px solid var(--border); padding: 10px 8px 4px; margin-top: 4px; display: grid; gap: 6px; }
+.fete-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.9rem; }
+.fete-state { font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.fete-lbl { font-size: 0.78rem; color: var(--muted); }
+.fete-select { width: 100%; min-height: 40px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; font-size: 0.85rem; }
+.fete-note { margin: 2px 0 0; font-size: 0.72rem; line-height: 1.35; color: var(--muted); }
+:root[dir=rtl][data-fete=aid_fitr] .hero-top{background:radial-gradient(90% 100% at 12% 15%,rgba(245,207,118,.34),transparent 50%),url(icons/fete-zellige.svg) left top/130px auto no-repeat,var(--fbg)}
+:root[dir=rtl][data-fete=maroc] .hero-top{background:url(icons/fete-zellige.svg) left top/130px auto no-repeat,linear-gradient(225deg,#7A1624,#0B4D35)}
+:root[dir=rtl][data-fete=mille_etoiles] .hero-top{background:url(icons/fete-toits.svg) left bottom/auto 22px repeat-x,url(icons/fete-feux.svg) left 22% top/auto 100% no-repeat,linear-gradient(225deg,#10254D,#3E1F5C)}
+:root[dir=rtl][data-fete=zellige] .hero-top{background:url(icons/fete-zellige.svg) left top/130px auto no-repeat,var(--fbg)}
+:root[dir=rtl][data-fete=feux] .hero-top{background:url(icons/fete-toits.svg) left bottom/auto 22px repeat-x,url(icons/fete-feux.svg) left 22% top/auto 100% no-repeat,var(--fbg)}
+
 /* ----- Import : comparaison avant remplacement, copie de secours ----- */
 .compare { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.95rem; }
 .compare th, .compare td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }

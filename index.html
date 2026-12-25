@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr" data-theme="auto">
+<html lang="fr" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://github.com https://avatars.githubusercontent.com; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'none'; form-action 'none'" />
@@ -8,8 +8,9 @@
   <meta name="theme-color" content="#0B1621" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>BadgeQuest Offline</title>
+  <title>BadgeQuest Offline : obtenir les badges GitHub, guide et suivi</title>
   <link rel="canonical" href="https://darkangeldaoud.github.io/badgequest-offline/" />
+  <meta name="google-site-verification" content="1ZhY0ZLHmIVVWZI0FTSpif-NhL3NYdk5vbIHcGr-bbU" />
   <!-- Aperçu quand le lien est partagé (réseaux sociaux, messageries) -->
   <meta property="og:type" content="website" />
   <meta property="og:title" content="BadgeQuest Offline" />
@@ -24,6 +25,8 @@
   <meta property="og:site_name" content="KVES Services &amp; Tech" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://darkangeldaoud.github.io/badgequest-offline/docs/apercu.jpg" />
+  <!-- Fiche pour les moteurs de recherche -->
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"BadgeQuest Offline","description":"Guide hors ligne pour obtenir les badges GitHub honnêtement : étapes, commandes prêtes à copier et suivi de la progression.","url":"https://darkangeldaoud.github.io/badgequest-offline/","image":"https://darkangeldaoud.github.io/badgequest-offline/docs/apercu.jpg","applicationCategory":"EducationalApplication","operatingSystem":"Android, iOS, Windows, macOS, Linux (navigateur)","inLanguage":["fr","en"],"offers":{"@type":"Offer","price":"0","priceCurrency":"MAD"},"creator":{"@type":"Person","name":"Ernest Stéphane Vondo","url":"https://github.com/DarkAngelDaoud"}}</script>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="icons/icon-192.png" type="image/png" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
@@ -73,6 +76,44 @@
               </div>
               <div id="theme-options" class="theme-options"></div>
               <label id="fete-choix" class="fete-choix hidden"><input id="fete-on" type="checkbox" /> 🎉 Thème de fête</label>
+              <div id="fete-panel" class="fete-panel">
+                <div class="fete-panel-head">
+                  <strong>Thème de fête</strong>
+                  <span id="fete-state" class="fete-state">Automatique</span>
+                </div>
+                <label class="fete-lbl" for="fete-mode">Thème affiché</label>
+                <select id="fete-mode" class="fete-select">
+                  <option value="auto">Automatique (saisons et fêtes)</option>
+                  <option value="season">Saison actuelle</option>
+                  <option value="off">Désactiver les décorations</option>
+                  <optgroup label="Saisons">
+                    <option value="printemps">Printemps — Jardins royaux</option>
+                    <option value="ete">Été — Jardins solaires</option>
+                    <option value="automne">Automne — Palais d'ambre</option>
+                    <option value="hiver">Hiver — Palais de cristal</option>
+                  </optgroup>
+                  <optgroup label="Fêtes et célébrations">
+                    <option value="ramadan">Ramadan — Lanternes</option>
+                    <option value="aid_fitr">Aïd al-Fitr</option>
+                    <option value="aid_adha">Aïd al-Adha</option>
+                    <option value="moharrem">1er Moharrem</option>
+                    <option value="mawlid">Mawlid</option>
+                    <option value="maroc">Fête nationale marocaine</option>
+                    <option value="yennayer">Yennayer (14 janvier)</option>
+                    <option value="mille_etoiles">Nouvel An — Mille Étoiles</option>
+                    <option value="neige">Fin d'année — Neige</option>
+                    <option value="zellige">Fin d'année — Zellige</option>
+                    <option value="feux">Nouvel An — Feux</option>
+                  </optgroup>
+                </select>
+                <label class="fete-lbl" for="fete-offset">Ajustement lunaire (jours)</label>
+                <select id="fete-offset" class="fete-select">
+                  <option value="-1">−1</option>
+                  <option value="0" selected>0</option>
+                  <option value="1">+1</option>
+                </select>
+                <p class="fete-note">Décoratif uniquement : dates calculées selon le calendrier Umm al-Qura (peut différer d'un jour de l'observation officielle au Maroc).</p>
+              </div>
             </div>
           </div>
         </div>
@@ -405,6 +446,7 @@
   <script src="js/chrono.js"></script>
   <script src="js/git.js"></script>
   <script src="js/sauvegarde.js"></script>
+  <script src="js/fete.js"></script>
   <script src="js/reglages.js"></script>
   <script src="js/synchro.js"></script>
   <script src="js/graphiques.js"></script>
