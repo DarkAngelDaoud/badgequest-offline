@@ -51,12 +51,15 @@ Au premier push, GitHub demande de te connecter (fenêtre du navigateur ou jeton
 
 ## Étape 2 · Quickdraw (moins de 5 minutes)
 
-1. Onglet **Issues** de ton dépôt > **New issue**. Titre utile, par ex. « Ajouter un thème clair ».
-2. Clique sur **Create**, et **au même moment** lance le **Sprint 5 min** dans BadgeQuest.
-3. Clique sur **Close issue** avant la fin du chrono.
-4. Coche Quickdraw dans l'appli.
+À faire une fois que tu sais créer une branche et une PR (étape 3).
 
-🔔 **Alerte :** le délai se compte depuis la création de l'issue sur GitHub.
+1. Repère un **vrai petit défaut** : une faute, un lien mort, une phrase peu claire.
+2. Prépare la correction sur une branche avec **« 2. Branche + PR »**, sans ouvrir encore la PR.
+3. Ouvre la PR avec un titre clair et, **au même moment**, lance le **Sprint 5 min** dans BadgeQuest.
+4. Relis le changement, puis fusionne-le avant la fin du chrono.
+5. Coche Quickdraw dans l'appli.
+
+🔔 **Alerte :** le délai se compte depuis la création de la PR sur GitHub. N'ouvre pas d'issue ou de PR vide juste pour la fermer.
 
 ## Étape 3 · Pull Shark + YOLO
 
@@ -110,5 +113,5 @@ Vérifie dans cet ordre :
    L'adresse affichée doit figurer (et être **vérifiée**) sur <https://github.com/settings/emails>. Sur GitHub, un commit non relié montre un avatar gris au lieu du tien.
 4. **Dépôt public :** les actions dans un dépôt privé ne comptent pas pour la plupart des badges (sauf si *Private contributions* est activé, et encore, pas toujours).
 5. **PR réellement fusionnée** (étiquette violette « Merged »), et fusionnée dans la branche par défaut.
-6. **Quickdraw :** l'issue a-t-elle bien été fermée en moins de 5 min après sa **création** ?
+6. **Quickdraw :** l'issue ou la PR a-t-elle bien été fermée en moins de 5 min après sa **création** ?
 7. **Pair Extraordinaire :** l'e-mail du co-auteur doit être lié à **son** compte GitHub, et le format exact est `Co-authored-by: Nom <email>`. Un assistant IA indiqué comme co-auteur n'a pas débloqué le badge sur notre compte, malgré des dizaines de PR : il faut une vraie personne.
