@@ -104,6 +104,13 @@ if (browserName !== "webkit") {
             if (r.left < 0 || r.right > innerWidth) return `${q} sort de l'écran`;
             for (const text of [".brand h1", "#status-bar"]) if (hit(r, box(text))) return `${q} recouvre ${text}`;
           }
+          if (key) { // Le titre de fête doit disposer de toute la largeur de l'en-tête.
+            const top = $(".hero-top"), css = getComputedStyle(top), title = $(".hero-top .fetev");
+            title.style.cssText = "max-width:none;width:100%";
+            const lost = top.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - title.getBoundingClientRect().width;
+            title.style.cssText = "";
+            if (Math.abs(lost) > 1) return `titre de fête trop étroit de ${Math.round(lost)} px`;
+          }
           return "";
         }, fete);
         if (bad) throw new Error(`${width} px, thème ${fete || "normal"} : ${bad}`);
