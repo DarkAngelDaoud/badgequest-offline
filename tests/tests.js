@@ -77,6 +77,34 @@ test("Règles du jeu : encadré présent, traduit, et Quickdraw demande un vrai 
   equal(q.steps.length, q.en.steps.length, "étapes traduites");
 });
 
+test("Ta prochaine action : pseudo d'abord, puis une étape concrète", () => {
+  freshState();
+  const text = () => $("next-goal").textContent;
+  assert(text().includes("Saisis ton pseudo GitHub"), "premier lancement");
+  t.state.user = "Alice"; t.renderAll();
+  equal(t.nextGoal().q.id, "pull_shark", "on commence par une vraie PR, pas par Quickdraw");
+  assert(text().includes(t.questById("pull_shark").steps[0]), "première étape affichée");
+  t.state.steps.pull_shark = [true]; t.renderAll();
+  assert(text().includes(t.questById("pull_shark").steps[1]), "étape suivante affichée");
+  assert($("action-box").contains($("daily-box")), "mission du jour dans le même bloc");
+});
+
+test("Ta prochaine action : palier le plus proche, jamais les étoiles ni le parrainage", () => {
+  freshState();
+  t.state.user = "Alice";
+  t.state.completed = ["pull_shark", "yolo", "quickdraw"];
+  t.state.counts = { pull_shark: 20, galaxy_brain: 1, starstruck: 15 };
+  equal([t.nextGoal().q.id, t.nextGoal().pct], ["galaxy_brain", 50], "le plus avancé");
+  t.state.completed.push("pair_extraordinaire", "galaxy_brain");
+  t.state.counts = { pull_shark: 1024, pair_extraordinaire: 48, galaxy_brain: 32, starstruck: 15 };
+  equal(t.nextGoal(), null, "ni Starstruck ni Public Sponsor");
+  t.renderAll();
+  assert($("next-goal").textContent.includes("Rien à faire de plus"), "message de fin");
+  const en = Object.values(t.NEXT_ACTION).filter((x) => !(x in t.I18N_EN));
+  equal(en, [], "actions traduites");
+  freshState();
+});
+
 test("Cocher un badge donne de l'XP et le note dans le journal", () => {
   freshState();
   const before = t.computeXp();

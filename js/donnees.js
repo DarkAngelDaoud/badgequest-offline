@@ -122,6 +122,15 @@ const QUESTS = [
   }
 ];
 
+/* « Ta prochaine action » : ordre des badges faisables seul (Quickdraw après avoir appris à faire une PR),
+   puis action proposée pour les paliers suivants. */
+const SOLO_ORDER = ["pull_shark", "yolo", "quickdraw"];
+const NEXT_ACTION = {
+  pull_shark: "Choisis une vraie petite amélioration et ouvre une pull request pour elle.",
+  pair_extraordinaire: "Prépare une amélioration avec un vrai co-auteur, avec son accord.",
+  galaxy_brain: "Réponds à une question que tu connais vraiment dans les Discussions GitHub."
+};
+
 const KIND_LABEL = { solo: ["solo", "Faisable seul"], ext: ["ext", "Besoin d'autres personnes"], paid: ["paid", "Payant"] };
 
 /* Paliers : 1er palier = badge de base, puis bronze, argent et or. */
