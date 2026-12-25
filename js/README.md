@@ -15,6 +15,7 @@ L'ancien `app.js` (2 800 lignes) est découpé en petits fichiers, chargés **da
 | `sauvegarde.js` | export / import, sauvegarde auto chaque semaine, journal |
 | `reglages.js` | installation (PWA), notifications, rappel, thèmes |
 | `synchro.js` | synchro GitHub, historique, alerte nouveau badge, hors ligne, prévision |
+| `ajuster.js` | « Ajuster avec mon profil GitHub », origine de chaque badge (vérifié, calculé, estimé, noté) |
 | `graphiques.js` | graphique par semaine, calendrier, série de contributions |
 | `partage.js` | partage en image, accueil, langue |
 | `social.js` | profil public, amis suivis, raccourcis de l'icône |

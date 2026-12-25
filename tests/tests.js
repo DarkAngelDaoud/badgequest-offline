@@ -105,6 +105,52 @@ test("Ta prochaine action : palier le plus proche, jamais les étoiles ni le par
   freshState();
 });
 
+test("Ajuster avec mon profil : monte, redescend, et ne retire pas ce que la synchro montre", () => {
+  freshState();
+  t.state.user = "Alice";
+  t.state.sync = { at: Date.now(), user: "Alice", data: { mergedPrs: 20, bestStars: 0, bestRepo: "", quickdraw: true, prs: [], coCommits: 0 } };
+  t.state.counts = { pull_shark: 20, galaxy_brain: 9 };
+  t.state.completed = ["pull_shark", "quickdraw", "yolo", "galaxy_brain"];
+  const avant = JSON.stringify(t.state);
+  const n = t.adjustedState({ pull_shark: 1, quickdraw: 0, yolo: 0, galaxy_brain: 1, pair_extraordinaire: 3, starstruck: 99 });
+  equal(JSON.stringify(t.state), avant, "état actuel intact");
+  equal([n.counts.pull_shark, n.completed.includes("quickdraw")], [20, true], "données publiques gardées");
+  equal([n.completed.includes("yolo"), n.counts.galaxy_brain, n.counts.pair_extraordinaire], [false, 7, 24], "choix appliqués");
+  equal(n.confirmed.starstruck, undefined, "palier impossible ignoré");
+  equal(n.completed.length, new Set(n.completed).size, "pas de doublon");
+  t.state = n;
+  const src = (id) => t.sourceLabel(t.questById(id));
+  equal([src("pull_shark"), src("galaxy_brain"), src("yolo")], ["Calculé, à vérifier sur ton profil", "Vérifié sur ton profil", ""], "origine affichée");
+  t.state.confirmed = {}; t.state.completed.push("yolo");
+  equal([src("pull_shark"), src("yolo")], ["Calculé", "Noté par toi"], "sans ajustement");
+  freshState();
+});
+
+test("Ajuster avec mon profil : fenêtre, sauvegarde et anciennes sauvegardes", () => {
+  freshState();
+  t.state.user = "Alice"; t.renderAll();
+  $("adjust-btn").click();
+  equal(w.document.querySelectorAll("#adjust-rows select").length, 7, "sept badges");
+  assert($("adjust-link").href.includes("/Alice?tab=achievements"), "lien vers le profil");
+  const pick = (id, v) => { w.document.querySelector(`#adjust-rows select[data-id="${id}"]`).value = v; };
+  assert([...w.document.querySelectorAll("#adjust-rows select")].every((s) => s.value === ""), "rien de prérempli");
+  pick("yolo", "1"); pick("pull_shark", "2");
+  $("adjust-cancel-btn").click();
+  equal(t.state.completed, [], "annuler ne change rien");
+  $("adjust-btn").click(); pick("yolo", "1"); pick("pull_shark", "2");
+  $("adjust-save-btn").click();
+  equal([t.state.completed.slice().sort(), t.state.counts.pull_shark], [["pull_shark", "yolo"], 16], "enregistré");
+  assert(w.document.querySelector("#quest-list .tag.source").textContent === "Vérifié sur ton profil", "pastille sur la carte");
+  equal(t.state.confirmed, { pull_shark: 2, yolo: 1 }, "seuls les choix faits sont vérifiés");
+  equal(t.adjustedState({ yolo: null }).confirmed, { pull_shark: 2 }, "revenir à « Pas vérifié »");
+  equal(t.parseBackup(JSON.stringify(t.state)).confirmed, t.state.confirmed, "repris dans la sauvegarde");
+  equal(t.parseBackup('{"completed":["yolo"]}').confirmed, {}, "ancienne sauvegarde acceptée");
+  equal(t.normalizeState({ completed: [], confirmed: { yolo: 9, inconnu: 1, pull_shark: "2", quickdraw: 0 } }).confirmed, { quickdraw: 0 }, "valeurs abîmées retirées");
+  t.toggleQuest(t.questById("yolo"), false);
+  equal("yolo" in t.state.confirmed, false, "décocher retire la vérification");
+  freshState();
+});
+
 test("Cocher un badge donne de l'XP et le note dans le journal", () => {
   freshState();
   const before = t.computeXp();

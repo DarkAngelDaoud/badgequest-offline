@@ -20,6 +20,9 @@ function tierIndex(q) {
   return t;
 }
 
+/* Palier maximal d'un badge : 4 avec paliers, 1 sinon. */
+const maxTier = (q) => (q.tiers ? q.tiers.length : 1);
+
 function questState(q) {
   if (isDone(q)) return "done";
   return stepsDone(q) > 0 || getCount(q) > 0 ? "progress" : "todo";
@@ -341,6 +344,13 @@ function renderQuests() {
     const [cls, kindFr] = KIND_LABEL[q.kind];
     const label = T(kindFr);
     tags.innerHTML = `<span class="tag xp">+${q.xp} XP</span><span class="tag ${cls}">${label}</span><span class="tag">${T("{a}/{b} étapes", { a: stepsDone(q), b: q.steps.length })}</span>`;
+    const source = sourceLabel(q);
+    if (source) {
+      const s = document.createElement("span");
+      s.className = "tag source";
+      s.textContent = source;
+      tags.appendChild(s);
+    }
     body.append(head, desc, tags);
     if (q.tiers) renderMedals(q, body);
 
@@ -508,6 +518,7 @@ function toggleQuest(q, checked) {
   } else {
     state.completed = state.completed.filter((id) => id !== q.id);
     if (q.tiers) state.counts[q.id] = Math.min(getCount(q), q.tiers[0] - 1);
+    delete state.confirmed[q.id];
     addLog(T("↩️ Badge « {title} » décoché", { title: q.title }));
   }
   afterProgressChange(before);
@@ -530,6 +541,7 @@ function setCount(q, value) {
   const prevTier = tierIndex(q);
   state.counts[q.id] = Math.max(0, Math.min(1000000, Math.floor(value) || 0));
   const newTier = q.tiers.filter((v) => state.counts[q.id] >= v).length;
+  if (newTier !== prevTier) delete state.confirmed[q.id]; // changé à la main : plus « vérifié »
   let celebrateIt = false;
   if (newTier >= 1 && !isDone(q)) { completeQuest(q); celebrateIt = true; }
   else if (newTier > prevTier && prevTier >= 1) {

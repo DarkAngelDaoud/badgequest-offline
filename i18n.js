@@ -5,6 +5,20 @@
 "use strict";
 
 const I18N_EN = {
+  "🎯 Ajuster avec mon profil GitHub": "🎯 Match my GitHub profile",
+  "Ouvre ton profil, puis indique ce que tu y vois. Laisse « Pas vérifié » si tu ne sais pas. Rien n'est envoyé à GitHub.": "Open your profile, then say what you see there. Leave “Not checked” if you don't know. Nothing is sent to GitHub.",
+  "Pas vérifié": "Not checked",
+  "🏅 Ouvrir mon profil": "🏅 Open my profile",
+  "Un badge calculé par la synchro reste affiché, même s'il n'est pas encore sur ton profil : GitHub peut avoir du retard. Ta progression d'avant est gardée en copie de secours.": "A badge calculated by the sync stays shown, even if it isn't on your profile yet: GitHub can be late. Your previous progress is kept as a safety copy.",
+  "Pas affiché": "Not shown",
+  "🎯 Badges ajustés avec le profil GitHub": "🎯 Badges matched with the GitHub profile",
+  "🎯 C'est ajusté avec ton profil": "🎯 Matched with your profile",
+  "Vérifié sur ton profil": "Checked on your profile",
+  "Noté par toi": "Entered by you",
+  "Calculé, à vérifier sur ton profil": "Calculated, to check on your profile",
+  "Estimé": "Estimated",
+  "Calculé": "Calculated",
+  "Enregistrer": "Save",
   "👉 Ta prochaine action": "👉 Your next action",
   "Petite mission du jour": "Small task of the day",
   "Vérifie ton profil GitHub, puis coche « Obtenu » si le badge y est.": "Check your GitHub profile, then tick “Earned” if the badge is there.",

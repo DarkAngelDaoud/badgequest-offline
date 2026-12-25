@@ -179,6 +179,7 @@
         </div>
         <div class="sync-chips" id="sync-chips"></div>
         <p class="forecast hidden" id="forecast" aria-live="polite"></p>
+        <button id="adjust-btn" type="button" class="secondary full">🎯 Ajuster avec mon profil GitHub</button>
         <label class="toggle"><input type="checkbox" id="badge-alert-toggle" checked /> 🔔 M'alerter quand la synchro trouve un nouveau badge</label>
         <p class="small error-text hidden" id="sync-error" role="status"></p>
         <p class="small muted">Lecture de tes données publiques, sans mot de passe. C'est une estimation : c'est GitHub qui attribue les badges, parfois avec un délai. YOLO et Galaxy Brain restent à cocher toi-même.</p>
@@ -416,6 +417,18 @@
     </div>
   </dialog>
 
+  <dialog id="adjust-dialog" class="share-dialog" aria-labelledby="adjust-title">
+    <h2 id="adjust-title">🎯 Ajuster avec mon profil GitHub</h2>
+    <p class="small">Ouvre ton profil, puis indique ce que tu y vois. Laisse « Pas vérifié » si tu ne sais pas. Rien n'est envoyé à GitHub.</p>
+    <a id="adjust-link" class="button secondary full" href="https://github.com" target="_blank" rel="noopener">🏅 Ouvrir mon profil</a>
+    <div class="adjust-rows" id="adjust-rows"></div>
+    <p class="small muted">Un badge calculé par la synchro reste affiché, même s'il n'est pas encore sur ton profil : GitHub peut avoir du retard. Ta progression d'avant est gardée en copie de secours.</p>
+    <div class="btn-grid">
+      <button id="adjust-save-btn" type="button">Enregistrer</button>
+      <button id="adjust-cancel-btn" type="button" class="secondary">Annuler</button>
+    </div>
+  </dialog>
+
   <dialog id="import-dialog" class="share-dialog" aria-labelledby="import-title">
     <h2 id="import-title">⬆️ Remplacer ta progression ?</h2>
     <p class="small muted">Compare avant d'accepter. Ta progression actuelle sera gardée en copie de secours.</p>
@@ -464,6 +477,7 @@
   <script src="js/fete.js"></script>
   <script src="js/reglages.js"></script>
   <script src="js/synchro.js"></script>
+  <script src="js/ajuster.js"></script>
   <script src="js/graphiques.js"></script>
   <script src="js/partage.js"></script>
   <script src="js/social.js"></script>

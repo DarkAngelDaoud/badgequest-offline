@@ -1014,6 +1014,14 @@ footer { padding: 8px 0 0; }
 .share-dialog h2 { margin-bottom: 4px; }
 .share-dialog img { display: block; width: 100%; height: auto; border-radius: 12px; margin: 12px 0; border: 1px solid var(--border); }
 
+/* ----- Ajuster avec le profil ----- */
+#adjust-btn { margin-top: 10px; }
+.adjust-rows { margin: 12px 0; }
+.adjust-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); font-weight: 600; }
+.adjust-row span { min-width: 0; overflow-wrap: anywhere; }
+#adjust-link { margin-top: 10px; }
+.adjust-row select { width: 142px; min-height: var(--tap); flex-shrink: 0; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--card-2); color: var(--text); font: inherit; }
+
 /* ----- Objectif du jour ----- */
 .daily-box {
   margin-top: 8px;
