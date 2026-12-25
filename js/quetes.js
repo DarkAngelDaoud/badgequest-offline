@@ -418,12 +418,12 @@ function galaxyGuide() {
 
 /* ---------- Célébration ---------- */
 function celebrate(id) {
+  if (reducedMotion()) return;
   document.querySelectorAll(`.badge-logo[data-id="${id}"]`).forEach((el) => {
     el.classList.remove("pop");
     void el.offsetWidth;
     el.classList.add("pop");
   });
-  if (reducedMotion()) return;
   const target = document.querySelector(`.quest-item .badge-logo[data-id="${id}"]`) || document.querySelector(`.badge-logo[data-id="${id}"]`);
   if (!target) return;
   const r = target.getBoundingClientRect();
@@ -470,6 +470,7 @@ function completeQuest(q, quiet = false) {
 }
 
 function toggleQuest(q, checked) {
+  const wasDone = isDone(q);
   unlockAudio();
   const before = renderStatus();
   if (checked) {
@@ -481,7 +482,7 @@ function toggleQuest(q, checked) {
     addLog(T("↩️ Badge « {title} » décoché", { title: q.title }));
   }
   afterProgressChange(before);
-  if (checked) celebrate(q.id);
+  if (checked && !wasDone) celebrate(q.id);
 }
 
 function toggleStep(q, i, checked) {

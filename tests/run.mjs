@@ -81,6 +81,34 @@ if (browserName !== "webkit") {
   } catch (e) { results.push({ name, ok: false, error: e.message }); }
   await app.close();
 }
+/* Réduction des mouvements : aucune animation ni célébration ne doit être déclenchée. */
+{
+  const name = "Accessibilité : prefers-reduced-motion désactive animations et célébrations";
+  const ctx = await browser.newContext({ ...options, reducedMotion: "reduce" });
+  const app = await ctx.newPage();
+  await app.route(/api\.github\.com/, (route) => route.abort());
+  try {
+    await app.goto(`http://localhost:${port}/index.html?test`);
+    await app.waitForFunction(() => window.__BQ_TEST__);
+    const result = await app.evaluate(() => {
+      const api = window.__BQ_TEST__;
+      api.toggleQuest(api.questById("quickdraw"), true);
+      const badge = document.querySelector('.badge-logo[data-id="quickdraw"] svg');
+      return {
+        preference: matchMedia("(prefers-reduced-motion: reduce)").matches,
+        animation: getComputedStyle(badge).animationName,
+        confetti: document.querySelectorAll(".confetti").length,
+        pop: !!document.querySelector(".badge-logo.pop")
+      };
+    });
+    if (!result.preference) throw new Error("préférence reduce non activée");
+    if (result.animation !== "none") throw new Error(`animation CSS active : ${result.animation}`);
+    if (result.confetti !== 0 || result.pop) throw new Error("une célébration animée a été déclenchée");
+    results.push({ name, ok: true });
+  } catch (e) { results.push({ name, ok: false, error: e.message }); }
+  await ctx.close();
+}
+
 /* Service worker réel : réseau très lent, puis coupé. Chromium suffit, la logique est la même partout. */
 if (browserName === "chromium") {
   const name = "Réseau lent ou coupé : l'appli s'ouvre depuis le cache";
