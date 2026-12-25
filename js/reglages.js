@@ -123,21 +123,86 @@ function applyTheme() {
   renderThemeMenu();
 }
 
-/* Thème de fête : choisi par la date de l'appareil, puis retour automatique au thème habituel. */
-const FETES = [["neige", "2026-12-17", "2026-12-24"], ["zellige", "2026-12-25", "2026-12-31"], ["feux", "2027-01-01", "2027-01-10"]];
+/* Thème de fête (Lot 4 · KVES-DNA-PRIVACY-2026-12-24) : moteur commun hors ligne (4 saisons, fêtes marocaines, calendrier musulman Umm al-Qura + secours 2026–2035). */
 const FETE_KEY = "badgequest-fete";
-function feteFor(d) {
-  const day = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  const f = FETES.find((x) => day >= x[1] && day <= x[2]);
-  return f ? f[0] : null;
+const FETE_OFFSET_KEY = "badgequest-fete-offset";
+const FETE_GREET = {
+  printemps: "L'Éveil des jardins royaux",
+  ete: "L'Empire des jardins solaires",
+  automne: "Les Palais d'ambre",
+  hiver: "Le Palais de cristal",
+  ramadan: "Ramadan Mubarak",
+  aid_fitr: "Aïd Mubarak",
+  aid_adha: "Aïd al-Adha Mubarak",
+  moharrem: "Bonne année hégirienne",
+  mawlid: "Mawlid Mubarak",
+  yennayer: "Bonne année amazighe — Yennayer",
+  mille_etoiles: "Le Royaume des Mille Étoiles",
+  maroc: "Royaume du Maroc — Héritage et fierté",
+  neige: "Bonnes fêtes de fin d'année",
+  zellige: "Bonnes fêtes de fin d'année",
+  feux: "Bonne année !"
+};
+function feteModeGet() {
+  try {
+    const v = localStorage.getItem(FETE_KEY);
+    if (window.KVES_FETES) return window.KVES_FETES.normalizeMode(v);
+    if (v === "0" || v === "off") return "off";
+    return "auto";
+  } catch (e) { return "auto"; }
 }
-function feteOn() { try { return localStorage.getItem(FETE_KEY) !== "0"; } catch (e) { return true; } }
+function feteOffsetGet() {
+  try {
+    const v = localStorage.getItem(FETE_OFFSET_KEY);
+    return window.KVES_FETES ? window.KVES_FETES.normalizeOffset(v) : 0;
+  } catch (e) { return 0; }
+}
+const FETE_VOEU_TEXT = {
+  "fete.v.printemps": "L'Éveil des jardins royaux",
+  "fete.v.ete": "L'Empire des jardins solaires",
+  "fete.v.automne": "Les Palais d'ambre",
+  "fete.v.hiver": "Le Palais de cristal",
+  "fete.v.ramadan": "Ramadan Mubarak",
+  "fete.v.aid_fitr": "Aïd Mubarak",
+  "fete.v.aid_adha": "Aïd al-Adha Mubarak",
+  "fete.v.moharrem": "Bonne année hégirienne",
+  "fete.v.mawlid": "Mawlid Mubarak",
+  "fete.v.yennayer": "Bonne année amazighe — Yennayer",
+  "fete.v.mille_etoiles": "Le Royaume des Mille Étoiles",
+  "fete.v.maroc": "Royaume du Maroc — Héritage et fierté",
+  "fete.v.ma.0111": "Manifeste de l'Indépendance",
+  "fete.v.ma.0730": "Fête du Trône",
+  "fete.v.ma.0814": "Récupération de Oued Eddahab",
+  "fete.v.ma.0820": "Révolution du Roi et du Peuple",
+  "fete.v.ma.0821": "Fête de la Jeunesse",
+  "fete.v.ma.1031": "Fête de l'Unité",
+  "fete.v.ma.1106": "Marche Verte",
+  "fete.v.ma.1118": "Fête de l'Indépendance",
+  "fete.fin": "Bonnes fêtes de fin d'année",
+  "fete.an": "Bonne année !"
+};
+function feteFor(d = new Date()) {
+  if (!window.KVES_FETES) return null;
+  const dt = d && typeof d.getFullYear === "function" ? { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() } : d;
+  const res = window.KVES_FETES.resolve(dt, { mode: "auto", offset: feteOffsetGet() });
+  return res ? res.key : null;
+}
+function feteOn() { return feteModeGet() !== "off"; }
 function applyFete(now = new Date()) {
-  const day = feteFor(now), key = feteOn() ? day : null;
+  const mode = feteModeGet();
+  const offset = feteOffsetGet();
+  const dt = now && typeof now.getFullYear === "function" ? { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() } : now;
+  const res = window.KVES_FETES ? window.KVES_FETES.resolve(dt, { mode, offset }) : { key: null, voeu: null };
+  const key = res.key;
   if (key) document.documentElement.dataset.fete = key; else delete document.documentElement.dataset.fete;
-  $("fetev").textContent = key ? T(key === "feux" ? "Bonne année 2027" : "Bonnes fêtes de fin d'année") : "";
-  $("fete-choix").classList.toggle("hidden", !day);
-  $("fete-on").checked = feteOn();
+  const msg = !key ? "" : (FETE_VOEU_TEXT[res.voeu] || FETE_GREET[key] || "Bonnes fêtes de fin d'année");
+  $("fetev").textContent = msg ? T(msg) : "";
+  $("fete-choix").classList.toggle("hidden", !window.KVES_FETES);
+  $("fete-on").checked = mode !== "off";
+  const sel = $("fete-mode"), offSel = $("fete-offset"), badge = $("fete-state");
+  if (sel) sel.value = mode;
+  if (offSel) offSel.value = String(offset);
+  if (badge) badge.textContent = T(mode === "off" ? "Désactivé" : (mode === "auto" ? "Automatique" : "Manuel"));
 }
 
 function renderThemeMenu() {
@@ -188,7 +253,9 @@ function toggleThemeMenu(open) {
 }
 
 function setupTheme() {
-  $("fete-on").addEventListener("change", (e) => { try { localStorage.setItem(FETE_KEY, e.target.checked ? "1" : "0"); } catch (err) { /* stockage bloqué */ } applyFete(); });
+  $("fete-on").addEventListener("change", (e) => { try { localStorage.setItem(FETE_KEY, e.target.checked ? "auto" : "off"); } catch (err) { /* stockage bloqué */ } applyFete(); });
+  if ($("fete-mode")) $("fete-mode").addEventListener("change", (e) => { try { localStorage.setItem(FETE_KEY, window.KVES_FETES ? window.KVES_FETES.normalizeMode(e.target.value) : e.target.value); } catch (err) { /* stockage bloqué */ } applyFete(); });
+  if ($("fete-offset")) $("fete-offset").addEventListener("change", (e) => { try { localStorage.setItem(FETE_OFFSET_KEY, String(window.KVES_FETES ? window.KVES_FETES.normalizeOffset(e.target.value) : 0)); } catch (err) { /* stockage bloqué */ } applyFete(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) applyFete(); });
   $("theme-btn").addEventListener("click", (e) => { e.stopPropagation(); toggleThemeMenu(); });
   $("theme-close-btn").addEventListener("click", () => { toggleThemeMenu(false); $("theme-btn").focus(); });
