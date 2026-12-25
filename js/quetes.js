@@ -39,19 +39,30 @@ function computeXp() {
   return questXp + tierXp + state.bonusXp;
 }
 
-/* Prochain objectif : badges faisables seul, puis paliers solo, puis le reste. */
+/* Prochaine étape non cochée d'une quête. */
+function nextStep(q) {
+  const i = q.steps.findIndex((_, n) => !stepsOf(q)[n]);
+  return i < 0 ? T("Vérifie ton profil GitHub, puis coche « Obtenu » si le badge y est.") : qx(q, "steps")[i];
+}
+
+/* Prochain objectif : le badge faisable seul le plus avancé, puis le palier le plus proche.
+   Starstruck et Public Sponsor ne sont jamais proposés : on ne pousse ni à demander des étoiles, ni à payer. */
 function nextGoal() {
-  const byKind = (k) => QUESTS.filter((q) => q.kind === k);
-  for (const q of byKind("solo")) if (!isDone(q)) return { q, title: q.title, text: qx(q, "desc"), pct: questPct(q) };
-  for (const q of byKind("solo")) {
-    const t = tierIndex(q);
-    if (q.tiers && t < q.tiers.length) {
-      const goal = q.tiers[t];
-      return { q, title: `${q.title} • ${tierName(t)}`, text: `${getCount(q)} / ${goal} ${qx(q, "unit")}`, pct: Math.round(Math.min(getCount(q) / goal, 1) * 100) };
-    }
-  }
-  for (const q of [...byKind("ext"), ...byKind("paid")]) if (!isDone(q)) return { q, title: q.title, text: qx(q, "desc"), pct: questPct(q) };
-  return null;
+  const plusAvance = (list) => list.reduce((best, g) => (!best || g.pct > best.pct ? g : best), null);
+  const solo = SOLO_ORDER.map(questById).filter((q) => !isDone(q)).map((q) => ({
+    q, title: q.title, pct: questPct(q), action: nextStep(q),
+    text: q.tiers ? `${getCount(q)} / ${q.tiers[0]} ${qx(q, "unit")}` : T("{a}/{b} étapes", { a: stepsDone(q), b: q.steps.length })
+  }));
+  if (solo.length) return plusAvance(solo);
+  return plusAvance(Object.keys(NEXT_ACTION).map(questById).filter((q) => tierIndex(q) < q.tiers.length).map((q) => {
+    const goal = q.tiers[tierIndex(q)];
+    return {
+      q, title: isDone(q) ? `${q.title} • ${tierName(tierIndex(q))}` : q.title,
+      text: `${getCount(q)} / ${goal} ${qx(q, "unit")}`,
+      pct: Math.round(Math.min(getCount(q) / goal, 1) * 100),
+      action: T(NEXT_ACTION[q.id])
+    };
+  }));
 }
 
 /* Mission du jour : la même pour toute la journée, choisie d'après la date. */
@@ -181,41 +192,59 @@ function renderHome() {
   });
   $("shelf-count").textContent = T("{a} / {b} obtenus", { a: state.completed.length, b: QUESTS.length });
 
-  // Prochain objectif
-  const g = nextGoal();
-  const box = $("next-goal");
-  box.innerHTML = "";
-  if (!g) {
-    box.innerHTML = `<div class="goal-text"><strong>${T("Tout est débloqué 🎉")}</strong><span class="small muted">${T("Tu as tous les badges et tous les paliers suivis ici.")}</span></div>`;
-  } else {
-    const c = badgeColor(g.q.id);
-    box.style.setProperty("--c1", c.from);
-    box.style.setProperty("--c2", c.to);
-    const t = document.createElement("div");
-    t.className = "goal-text";
-    t.innerHTML = `<span class="eyebrow">${T("Prochain objectif")}</span>`;
-    const strong = document.createElement("strong");
-    strong.textContent = g.title;
-    const span = document.createElement("span");
-    span.className = "small muted";
-    span.textContent = g.text;
-    const bar = document.createElement("div");
-    bar.className = "goal-bar";
-    bar.innerHTML = `<div style="width:${g.pct}%"></div>`;
-    t.append(strong, span, bar);
-    const open = document.createElement("button");
-    open.type = "button";
-    open.className = "secondary small-btn";
-    open.textContent = T("Voir le parcours");
-    open.addEventListener("click", () => openQuest(g.q.id));
-    box.append(logoEl(g.q, "sm"), t, open);
-  }
+  renderNextAction();
 
   // Lien profil
   const user = slug(state.user);
   const link = $("profile-btn");
   link.href = user ? PROFILE_URL(user) : "#git-box";
   link.target = user ? "_blank" : "";
+}
+
+/* Bloc « Ta prochaine action » : une seule chose à faire, et le badge qu'elle fait avancer. */
+function renderNextAction() {
+  const box = $("next-goal");
+  box.innerHTML = "";
+  const isNew = !slug(state.user) && !state.completed.length && !QUESTS.some((q) => questPct(q));
+  const g = isNew
+    ? { action: T("Saisis ton pseudo GitHub pour voir où tu en es."), text: T("Lecture publique, sans mot de passe.") }
+    : nextGoal();
+  const t = document.createElement("div");
+  t.className = "goal-text";
+  const strong = document.createElement("strong");
+  const span = document.createElement("span");
+  span.className = "small muted";
+  t.append(strong, span);
+  if (!g) {
+    strong.textContent = T("Rien à faire de plus ici 🎉");
+    span.textContent = T("Les badges qui restent dépendent des autres ou sont payants : ils viendront avec ton vrai travail.");
+    box.append(t);
+    return;
+  }
+  strong.textContent = g.action;
+  span.textContent = g.q ? T("Pour {title} : {progress}", { title: g.title, progress: g.text }) : g.text;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "small-btn";
+  if (!g.q) {
+    btn.textContent = T("Saisir mon pseudo");
+    btn.addEventListener("click", () => { $("sync-box").scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "center" }); $("sync-user").focus({ preventScroll: true }); });
+    box.append(t, btn);
+    return;
+  }
+  const c = badgeColor(g.q.id);
+  box.style.setProperty("--c1", c.from);
+  box.style.setProperty("--c2", c.to);
+  const bar = document.createElement("div");
+  bar.className = "goal-bar";
+  bar.setAttribute("aria-hidden", "true");
+  const fill = document.createElement("div");
+  fill.style.width = `${g.pct}%`;
+  bar.appendChild(fill);
+  t.append(bar);
+  btn.textContent = T("Comment faire ?");
+  btn.addEventListener("click", () => openQuest(g.q.id));
+  box.append(logoEl(g.q, "sm"), t, btn);
 }
 
 function openQuest(id) {

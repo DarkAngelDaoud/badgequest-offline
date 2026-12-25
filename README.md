@@ -18,7 +18,7 @@ Elle marche sur **PC et téléphone**, et peut s'installer comme une application
 
 ## ✨ Fonctionnalités
 
-- **Écran d'accueil** : tous les badges en un coup d'œil (grisé = à faire, coloré avec anneau de progression = en cours, brillant = obtenu), prochain objectif, chrono en cours et bouton **« Vérifier sur mon profil »** (page des achievements GitHub).
+- **Écran d'accueil** : tous les badges en un coup d'œil (grisé = à faire, coloré avec anneau de progression = en cours, brillant = obtenu), **« Ta prochaine action »** (une étape concrète et le badge qu'elle fait avancer, avec la mission du jour), chrono en cours et bouton **« Vérifier sur mon profil »** (page des achievements GitHub).
 - **Un logo par badge** : pictos SVG originaux (éclair, aileron, fusée, duo, planète, étoile, cœur), une couleur par badge et une petite animation quand tu le valides.
 - **Parcours pas à pas** : chaque étape se coche, et les **paliers** (Pull Shark 2/16/128/1024, Pair Extraordinaire, Galaxy Brain, Starstruck) s'affichent en médailles Base, Bronze, Argent et Or avec un compteur.
 - **6 thèmes** (bouton 🌓 en haut) : automatique, clair, sombre, **néon**, **pastel** et **sombre profond** (noir pur, économise la batterie des écrans OLED), et **rappel quotidien** par notification (appli ouverte ou en arrière-plan).

@@ -217,14 +217,17 @@ button.shelf-item:hover { background: var(--btn-2-hover); }
 .dot.progress { background: linear-gradient(135deg, #22d3ee, #2563eb); }
 .dot.done { background: linear-gradient(135deg, #fde047, #f59e0b); box-shadow: 0 0 6px #f59e0b; }
 
-/* Prochain objectif + chrono */
+/* Ta prochaine action : objectif et mission du jour réunis */
+.action-box { margin-top: 14px; }
+.action-box h2 { margin-bottom: 8px; }
+
+/* Chrono de l'accueil */
 .home-grid {
   display: grid;
   grid-template-columns: 1fr;
   gap: 10px;
   margin-top: 14px;
 }
-@media (min-width: 700px) { .home-grid { grid-template-columns: 2fr 1fr; } }
 
 .next-goal, .home-timer {
   display: flex;
@@ -1013,7 +1016,7 @@ footer { padding: 8px 0 0; }
 
 /* ----- Objectif du jour ----- */
 .daily-box {
-  margin-top: 12px;
+  margin-top: 8px;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1025,7 +1028,7 @@ footer { padding: 8px 0 0; }
 .daily-box.done { border-color: color-mix(in srgb, var(--green) 55%, var(--border)); background: linear-gradient(135deg, color-mix(in srgb, var(--green) 14%, var(--card-2)), var(--card-2) 70%); }
 .daily-icon { font-size: 1.8rem; line-height: 1; flex-shrink: 0; }
 .daily-body { flex: 1; min-width: 0; }
-.daily-body h2.eyebrow { margin: 0 0 2px; font-size: 0.72rem; }
+.daily-body h3.eyebrow { margin: 0 0 2px; font-size: 0.72rem; }
 .daily-body p { font-weight: 600; }
 .daily-box.done .daily-body p { color: var(--muted); }
 .daily-actions { display: grid; gap: 4px; justify-items: center; flex-shrink: 0; }
