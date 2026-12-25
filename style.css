@@ -786,6 +786,11 @@ button.step-btn { min-height: 36px; width: 36px; padding: 0; font-size: 1.1rem; 
   -moz-appearance: textfield;
 }
 
+.fair-play { margin: 12px 0; padding: 0 14px; border: 1px solid var(--border); border-radius: 14px; }
+.fair-play summary { min-height: var(--tap); padding: 12px 0; color: var(--blue); font-weight: 600; cursor: pointer; }
+.fair-play ul { margin: 0; padding: 0; list-style: none; }
+.fair-play li { margin: 8px 0; }
+.fair-play a { display: inline-block; padding: 12px 0; color: var(--blue); }
 details.quest-help { border-top: 1px dashed var(--border); }
 details.quest-help summary {
   padding: 10px 16px;

@@ -38,15 +38,15 @@ const DAILY_MISSIONS = [
 const QUESTS = [
   {
     id: "quickdraw", title: "Quickdraw", xp: 120, kind: "solo",
-    en: {"desc": "Close an issue or a pull request less than 5 minutes after opening it.", "steps": ["On GitHub, open your repository's Issues tab and click “New issue”.", "Give it a real title (e.g. “Add a dark mode”), then create it.", "Start the 5-min sprint above right away.", "Close the issue (“Close issue”) before the timer ends, then tick this quest."], "warn": "The clock starts when the issue is created, not when you click here: start it at the same moment.", "action": "⚡ Start the 5-min sprint"},
+    en: {"desc": "Close an issue or a pull request less than 5 minutes after opening it.", "steps": ["Spot a real small flaw in your repository: a typo, a dead link, an unclear sentence.", "Prepare the fix on a branch with “2. Branch + PR”, without opening the pull request yet.", "Open the pull request with a clear title and start the 5-min sprint above right away.", "Reread the change, merge it before the timer ends, then tick this quest."], "warn": "The clock starts when the pull request is created, not when you click here. Too short to check properly? Take your time: no badge is worth a mistake. And don't open an empty issue or pull request just to close it.", "action": "⚡ Start the 5-min sprint"},
     desc: "Fermer une issue ou une pull request moins de 5 minutes après son ouverture.",
     steps: [
-      "Sur GitHub, ouvre l'onglet Issues de ton dépôt et clique sur « New issue ».",
-      "Donne-lui un vrai titre (ex. « Ajouter un mode sombre »), puis crée-la.",
-      "Lance tout de suite le Sprint 5 min ci-dessus.",
-      "Ferme l'issue (« Close issue ») avant la fin du chrono, puis coche cette quête."
+      "Repère un vrai petit défaut dans ton dépôt : une faute, un lien mort, une phrase peu claire.",
+      "Prépare la correction sur une branche avec « 2. Branche + PR », sans ouvrir encore la pull request.",
+      "Ouvre la pull request avec un titre clair et lance tout de suite le Sprint 5 min ci-dessus.",
+      "Relis le changement, fusionne-le avant la fin du chrono, puis coche cette quête."
     ],
-    warn: "Le chrono part de la création de l'issue, pas de ton clic ici : lance-le au même moment.",
+    warn: "Le chrono part de la création de la pull request, pas de ton clic ici. Trop court pour bien vérifier ? Prends ton temps : aucun badge ne vaut une erreur. Et n'ouvre pas d'issue ou de pull request vide juste pour la fermer.",
     action: { label: "⚡ Lancer le sprint 5 min", run: () => startCountdown(300, "Quickdraw") }
   },
   {
@@ -64,14 +64,14 @@ const QUESTS = [
   },
   {
     id: "yolo", title: "YOLO", xp: 100, kind: "solo",
-    en: {"desc": "Merge a pull request without code review.", "steps": ["Open a PR (see Pull Shark).", "Don't request any review (“Reviewers” left empty).", "Merge it yourself: the badge comes along with Pull Shark."], "warn": "If a branch protection rule requires a review, the merge will be blocked. Keep it off on this repository."},
+    en: {"desc": "Merge a pull request without code review.", "steps": ["Open a PR (see Pull Shark).", "Don't request any review (“Reviewers” left empty).", "Merge it yourself: the badge comes along with Pull Shark."], "warn": "If a branch protection rule requires a review, the merge will be blocked. Don't remove that protection for a badge: use another repository of yours."},
     desc: "Fusionner une pull request sans revue de code.",
     steps: [
       "Ouvre une PR (voir Pull Shark).",
       "Ne demande aucune revue (« Reviewers » vide).",
       "Fusionne-la toi-même : le badge vient en même temps que Pull Shark."
     ],
-    warn: "Si une règle de protection de branche exige une revue, le merge sera bloqué. Laisse-la désactivée sur ce dépôt."
+    warn: "Si une règle de protection de branche exige une revue, le merge sera bloqué. Ne retire pas cette protection pour un badge : utilise un autre dépôt à toi."
   },
   {
     id: "pair_extraordinaire", title: "Pair Extraordinaire", xp: 180, kind: "ext",

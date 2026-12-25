@@ -5,6 +5,14 @@
 "use strict";
 
 const I18N_EN = {
+  "📜 Règles du jeu et rôle des IA": "📜 Fair play and the role of AI",
+  "Un badge n'a de valeur que s'il récompense un vrai travail.": "A badge is only worth something if it rewards real work.",
+  "🤖 Une IA peut t'aider à écrire du code, des tests ou de la documentation. Relis et comprends tout avant de l'envoyer : c'est ton nom qui est dessus.": "🤖 An AI can help you write code, tests or documentation. Reread and understand everything before you send it: your name is on it.",
+  "👥 Pair Extraordinaire récompense un travail avec une autre personne : ici, une IA ajoutée en co-auteur n'est pas comptée.": "👥 Pair Extraordinaire rewards work with another person: here, an AI added as a co-author is not counted.",
+  "🚫 Pas d'issue ni de pull request vide, pas d'étoiles échangées, pas de second compte.": "🚫 No empty issues or pull requests, no traded stars, no second account.",
+  "⚠️ GitHub peut retirer un contenu ou fermer un compte qui ne respecte pas ses règles.": "⚠️ GitHub can remove content or close an account that breaks its rules.",
+  "📏 Les paliers affichés sont ceux constatés par la communauté. Seul ton profil GitHub fait foi.": "📏 The tiers shown are the ones observed by the community. Only your GitHub profile is authoritative.",
+  "Lire les règles de GitHub (en anglais)": "Read GitHub's rules",
   "📴 Hors ligne : la synchro se lancera toute seule au retour d'Internet.": "📴 Offline: the sync will start on its own when you're back online.",
   "📴 Connexion perdue : l'appli continue de marcher hors ligne.": "📴 Connection lost: the app keeps working offline.",
   "🌐 De retour en ligne": "🌐 Back online",

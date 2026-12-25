@@ -62,6 +62,21 @@ test("Accessibilité : aucune célébration animée si la réduction des mouveme
   }
 });
 
+test("Règles du jeu : encadré présent, traduit, et Quickdraw demande un vrai travail", () => {
+  freshState();
+  const box = $("fair-play");
+  assert(box && box.querySelectorAll("li").length === 5, "cinq règles");
+  assert(!box.open, "replié au départ");
+  const fr = box.textContent;
+  w.setLang("en");
+  try {
+    box.querySelectorAll("summary, p, li").forEach((el) => assert(!fr.includes(el.textContent.trim()), `non traduit : ${el.textContent.trim()}`));
+  } finally { w.setLang("fr"); }
+  const q = t.questById("quickdraw");
+  assert(q.steps[0].includes("vrai petit défaut") && q.warn.includes("vide"), "pas de fausse issue");
+  equal(q.steps.length, q.en.steps.length, "étapes traduites");
+});
+
 test("Cocher un badge donne de l'XP et le note dans le journal", () => {
   freshState();
   const before = t.computeXp();
