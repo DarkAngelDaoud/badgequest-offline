@@ -18,7 +18,7 @@ function defaultState() {
     steps: {},   // { idQuête: [true, false, …] } étapes cochées
     counts: {},  // { idQuête: nombre } compteur pour les paliers
     confirmed: {}, // { idQuête: palier } vu par la personne sur son profil GitHub (0 = pas encore affiché)
-    theme: "light",
+    theme: "auto",
     lang: null, // "fr" ou "en" (null = langue du navigateur)
     reminder: { on: false, time: "19:00", lastDay: null },
     daily: null, // { day, idx, done, swapped } objectif du jour
@@ -114,7 +114,7 @@ function normalizeState(raw) {
     if (Number.isInteger(v) && v >= 0 && v <= maxTier(q)) confirmed[q.id] = v;
   });
   s.confirmed = confirmed;
-  if (!THEMES.some((t) => t.id === s.theme)) s.theme = "light";
+  if (!THEMES.some((t) => t.id === s.theme)) s.theme = "auto";
   if (!["fr", "en"].includes(s.lang)) s.lang = null;
   s.reminder = Object.assign({ on: false, time: "19:00", lastDay: null }, isObj(s.reminder) ? s.reminder : {});
   s.reminder.on = s.reminder.on === true;

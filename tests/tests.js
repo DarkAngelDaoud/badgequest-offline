@@ -179,7 +179,7 @@ test("Une sauvegarde abîmée ne casse pas l'appli", () => {
   equal(s.completed, ["yolo"], "badges inconnus retirés");
   equal(s.streak.count, 4, "ancienne série reprise");
   equal(s.counts.pull_shark, 7, "compteur arrondi");
-  equal(s.theme, "light", "thème invalide");
+  equal(s.theme, "auto", "thème invalide");
   equal(s.lang, null, "langue invalide");
   equal(t.normalizeState(null).completed, [], "sauvegarde vide");
 });
@@ -417,7 +417,7 @@ test("Thèmes : les 6 palettes s'appliquent et le choix est retenu", () => {
   });
   equal(bgs.size, 5, "chaque thème a son fond");
   equal(JSON.parse(localStorage.getItem(t.STORAGE_KEY)).theme, "deep", "choix enregistré");
-  equal(t.normalizeState({ completed: [], theme: 'arc-en-ciel' }).theme, "light", "thème inconnu");
+  equal(t.normalizeState({ completed: [], theme: 'arc-en-ciel' }).theme, "auto", "thème inconnu");
   equal(t.normalizeState({ completed: [], theme: "auto" }).theme, "auto", "choix auto existant préservé");
   equal(t.normalizeState({ completed: [], theme: "dark" }).theme, "dark", "choix sombre existant préservé");
 });
