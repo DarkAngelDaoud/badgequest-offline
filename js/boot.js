@@ -5,7 +5,7 @@
   var KEY = TEST ? "badgequest_test" : "badgequest_offline_v1";
   var THEME_COLOR = { light: "#EEF3F7", dark: "#0B1621", neon: "#07030f", pastel: "#fbf6fb", deep: "#000000" };
   var VALID = { auto: 1, light: 1, dark: 1, neon: 1, pastel: 1, deep: 1 };
-  var theme = "light", lang = null;
+  var theme = "auto", lang = null;
   try {
     var raw = localStorage.getItem(KEY);
     if (raw) {
