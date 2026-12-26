@@ -902,9 +902,12 @@ test("Hors ligne : message clair, synchro en attente puis relancée au retour d'
 });
 
 test("Code découpé : chaque fichier js/ est petit, chargé et en cache", async () => {
-  const files = [...w.document.querySelectorAll("script[src]")].map((s) => s.getAttribute("src"));
-  equal(files.slice(0, 2), ["i18n.js", "badges.js"], "traduction et logos d'abord");
-  equal(files[files.length - 1], "js/demarrage.js", "démarrage en dernier");
+  const headFiles = [...w.document.head.querySelectorAll("script[src]")].map((s) => s.getAttribute("src"));
+  const bodyFiles = [...w.document.body.querySelectorAll("script[src]")].map((s) => s.getAttribute("src"));
+  const files = [...headFiles, ...bodyFiles];
+  equal(headFiles, ["js/fete.js", "js/boot.js"], "fête et pré-réglage dans <head>");
+  equal(bodyFiles.slice(0, 2), ["i18n.js", "badges.js"], "traduction et logos d'abord");
+  equal(bodyFiles[bodyFiles.length - 1], "js/demarrage.js", "démarrage en dernier");
   assert(!files.includes("app.js"), "l'ancien app.js ne doit plus être chargé");
   for (const f of files.filter((x) => x.startsWith("js/"))) {
     const r = await fetch(f, { cache: "no-store" });
