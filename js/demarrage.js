@@ -70,8 +70,6 @@ function init() {
   setupProfile();
   setupFriends();
   setupLang();
-  applyLang();
-  applyTheme();
   renderAll();
   checkReminder();
   resumeTimerAfterLoad();
