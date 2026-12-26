@@ -6,6 +6,7 @@ const FILES = [
   "./style.css",
   "./i18n.js",
   "./badges.js",
+  "./js/boot.js",
   "./js/donnees.js",
   "./js/etat.js",
   "./js/stockage.js",
