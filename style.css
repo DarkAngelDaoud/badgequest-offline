@@ -1251,7 +1251,9 @@ body { font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-se
   @keyframes bell { 20%, 60% { transform: rotate(-14deg); } 40%, 80% { transform: rotate(14deg); } }
 }
 
-/* ---------- Stabilité au lancement : hauteurs réservées (évite les sauts d'écran) et feu d'artifice dégagé sur mobile ---------- */
+/* ---------- Stabilité au lancement : affichage atomique (zéro boîte vide / zéro arrivée décalée), hauteurs réservées et feu d'artifice dégagé ---------- */
+:root[data-bq-ready="0"] .container { visibility: hidden; }
+:root[data-bq-ready="0"] *, :root[data-bq-ready="0"] *::before, :root[data-bq-ready="0"] *::after { transition: none !important; animation: none !important; }
 #next-goal { min-height: 73px; }
 #daily-box { min-height: 110px; }
 #badge-shelf { min-height: 97px; }
@@ -1261,7 +1263,7 @@ body { font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-se
   #badge-shelf { min-height: 207px; }
 }
 @media (max-width: 520px) {
-  #next-goal { min-height: 149px; }
+  #next-goal { min-height: 168px; }
   #daily-box { min-height: 188px; }
   :root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete] .hero-top { min-height: 215px; }
   :root:is([data-theme="auto"], [data-theme="light"], [data-theme="dark"])[data-fete] .fetev { min-height: 2.32em; }

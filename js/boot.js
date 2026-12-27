@@ -23,6 +23,8 @@
   var root = document.documentElement;
   root.dataset.theme = theme;
   root.lang = lang;
+  root.dataset.bqReady = "0";
+  window.__bqReadyTimer = setTimeout(function () { root.dataset.bqReady = "1"; }, 1200);
   var meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
     var isLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
