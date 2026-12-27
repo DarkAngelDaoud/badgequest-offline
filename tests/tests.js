@@ -1514,6 +1514,51 @@ test("Starstruck : au-delà de 1 000 dépôts, le résultat reste inconnu", asyn
 });
 
 /* ---------- Lancement ---------- */
+test("Noms de fichiers : suffixe -O / -M et restauration inchangée (KVES-018)", () => {
+  const L = t.lettreApp();
+  assert(L === "O" || L === "M", "lettre valide : " + L);
+  const day = t.todayKey();
+  equal(t.nomApp(`badgequest-sauvegarde-${day}.json`), `badgequest-sauvegarde-${day}-${L}.json`, "sauvegarde JSON");
+  equal(t.nomApp(`badgequest-${day}.png`), `badgequest-${day}-${L}.png`, "image PNG");
+  equal(t.nomApp(`badgequest-contenu-abime-${day}.txt`), `badgequest-contenu-abime-${day}-${L}.txt`, "contenu abîmé TXT");
+  equal(t.nomApp(`badgequest-sauvegarde-${day}-O.json`), `badgequest-sauvegarde-${day}-O.json`, "pas de double suffixe -O");
+  equal(t.nomApp(`badgequest-sauvegarde-${day}-M.json`), `badgequest-sauvegarde-${day}-M.json`, "pas de double suffixe -M");
+
+  // Vérifie le vrai attribut download sur les exports et le contenu abîmé
+  const names = [];
+  const origClick = w.HTMLAnchorElement.prototype.click;
+  const origCreate = w.URL.createObjectURL;
+  const origRevoke = w.URL.revokeObjectURL;
+  const prevBad = w.localStorage.getItem(t.UNREADABLE_KEY);
+  const prevLastAt = t.state.backup.lastAt;
+  const prevLog = t.state.log.slice();
+  w.HTMLAnchorElement.prototype.click = function () { names.push(this.download); };
+  w.URL.createObjectURL = () => "blob:test";
+  w.URL.revokeObjectURL = () => {};
+  try {
+    t.exportJson(false);
+    w.localStorage.setItem(t.UNREADABLE_KEY, "{casse");
+    t.downloadUnreadable();
+  } finally {
+    w.HTMLAnchorElement.prototype.click = origClick;
+    w.URL.createObjectURL = origCreate;
+    w.URL.revokeObjectURL = origRevoke;
+    t.state.backup.lastAt = prevLastAt;
+    t.state.log = prevLog;
+    t.saveState();
+    t.renderBackup();
+    if (prevBad == null) w.localStorage.removeItem(t.UNREADABLE_KEY); else w.localStorage.setItem(t.UNREADABLE_KEY, prevBad);
+  }
+  equal(names[0], `badgequest-sauvegarde-${day}-${L}.json`, "exportJson télécharge avec -O/-M");
+  equal(names[1], `badgequest-contenu-abime-${day}-${L}.txt`, "downloadUnreadable télécharge avec -O/-M");
+
+  // Ancienne et nouvelle sauvegardes acceptées indépendamment du nom
+  const oldState = t.parseBackup('{"completed":["yolo"]}');
+  const newState = t.parseBackup(JSON.stringify({ app: "BadgeQuest Offline", completed: ["quickdraw"] }));
+  equal(oldState.completed, ["yolo"], "ancienne sauvegarde restaurable");
+  equal(newState.completed, ["quickdraw"], "nouvelle sauvegarde restaurable");
+});
+
 async function run() {
   await loadApp();
   await sleep(300);

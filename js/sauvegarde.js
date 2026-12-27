@@ -10,7 +10,7 @@ function exportJson(auto = false) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `badgequest-sauvegarde-${todayKey()}.json`;
+  a.download = nomApp(`badgequest-sauvegarde-${todayKey()}.json`);
   document.body.appendChild(a);
   a.click();
   a.remove();

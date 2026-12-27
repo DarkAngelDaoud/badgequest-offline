@@ -184,7 +184,7 @@ function downloadShare() {
   const url = URL.createObjectURL(shareBlob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `badgequest-${todayKey()}.png`;
+  a.download = nomApp(`badgequest-${todayKey()}.png`);
   document.body.appendChild(a);
   a.click();
   a.remove();
