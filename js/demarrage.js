@@ -102,6 +102,7 @@ if (TEST_MODE) {
     drawShareCard, runShortcut, todayKey, prsByDay, calLevel, contributionStreak,
     estimateTier, profileLink, fetchPublicBestRepo, openProfile, closeProfile, addFriend, removeFriend, refreshFriends,
     applySync, adjustedState, sourceLabel, newBadges, backupDue, renderBackup, autoBackupIfDue, renderSync, renderChart, csvCell, buildStatsCsv, isQuickdrawItem, forecastPullShark, syncGithub, isOnline,
+    lettreApp, nomApp, downloadUnreadable,
     get syncPending() { return syncPending; }
   };
 }

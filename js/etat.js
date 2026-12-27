@@ -186,3 +186,7 @@ function currentStreak() {
   const last = state.streak.lastDay;
   return last === todayKey() || last === yesterdayKey() ? state.streak.count : 0;
 }
+
+/* Lettre de l'appareil dans le nom des fichiers créés : O = ordinateur, M = téléphone ou tablette (modèle Coach-Mass, iPad compris). */
+function lettreApp() { var n = navigator, u = n.userAgent || ''; return (n.userAgentData && n.userAgentData.mobile) || /Android|iPhone|iPad|iPod|Mobile/i.test(u) || (/Mac/.test(u) && n.maxTouchPoints > 1) ? 'M' : 'O'; }
+function nomApp(n) { return /-[OM]\.[a-z0-9]+$/.test(n) ? n : n.replace(/(\.[a-z0-9]+)$/i, '-' + lettreApp() + '$1'); }

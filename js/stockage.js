@@ -102,7 +102,7 @@ function downloadUnreadable() {
   const url = URL.createObjectURL(new Blob([raw], { type: "text/plain" }));
   const a = document.createElement("a");
   a.href = url;
-  a.download = `badgequest-contenu-abime-${todayKey()}.txt`;
+  a.download = nomApp(`badgequest-contenu-abime-${todayKey()}.txt`);
   document.body.appendChild(a);
   a.click();
   a.remove();
