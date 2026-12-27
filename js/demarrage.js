@@ -73,6 +73,9 @@ function init() {
   renderAll();
   checkReminder();
   resumeTimerAfterLoad();
+  void document.documentElement.offsetHeight;
+  if (window.__bqReadyTimer) { clearTimeout(window.__bqReadyTimer); window.__bqReadyTimer = 0; }
+  document.documentElement.dataset.bqReady = "1";
   const shortcut = readShortcut();
   if (shortcut) setTimeout(() => runShortcut(shortcut), 100);
   const shared = readProfileParam();
