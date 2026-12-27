@@ -918,6 +918,20 @@ test("Code découpé : chaque fichier js/ est petit, chargé et en cache", async
   assert(t.state && Array.isArray(t.state.completed), "état chargé au démarrage");
 });
 
+test("Documentation : js/README.md, README.md et ANDROID.md à jour", async () => {
+  const jsFiles = [...w.document.querySelectorAll("script[src^='js/']")].map((s) => s.getAttribute("src").slice(3));
+  const [jsReadme, readme, android] = await Promise.all([
+    fetch("js/README.md", { cache: "no-store" }).then((r) => r.text()),
+    fetch("README.md", { cache: "no-store" }).then((r) => r.text()),
+    fetch("ANDROID.md", { cache: "no-store" }).then((r) => r.text())
+  ]);
+  for (const f of jsFiles) assert(jsReadme.includes("`" + f + "`"), `absent de js/README.md : ${f}`);
+  assert(jsReadme.includes("lettreApp") && jsReadme.includes("nomApp"), "lettreApp/nomApp documentés dans js/README.md");
+  assert(readme.includes(`${jsFiles.length} petits fichiers`), `nombre exact attendu dans README.md (${jsFiles.length})`);
+  assert(!android.includes("app.js"), "ANDROID.md ne référence plus app.js");
+  assert(android.includes("i18n.js") && android.includes("badges.js") && android.includes("js"), "ANDROID.md copie i18n.js, badges.js et js/");
+});
+
 test("Première synchro GitHub incomplète : valeur inconnue conservée sans null ni prévision", () => {
   freshState();
   t.state.user = "alice";

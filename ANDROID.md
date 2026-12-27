@@ -51,15 +51,15 @@ Capacitor lit l'appli dans un sous-dossier : copie les fichiers web dans `www/`.
 **Windows (PowerShell)** :
 ```powershell
 mkdir www
-Copy-Item index.html,style.css,app.js,manifest.json,sw.js www/
-Copy-Item icons www/ -Recurse
+Copy-Item index.html,style.css,i18n.js,badges.js,manifest.json,sw.js www/
+Copy-Item js,icons www/ -Recurse
 ```
 
 **macOS / Linux** :
 ```bash
 mkdir -p www
-cp index.html style.css app.js manifest.json sw.js www/
-cp -r icons www/
+cp index.html style.css i18n.js badges.js manifest.json sw.js www/
+cp -r js icons www/
 ```
 
 ### 2. Initialiser Capacitor
