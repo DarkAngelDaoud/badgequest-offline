@@ -1,10 +1,12 @@
 # Le code de l'appli (js/)
 
 L'ancien `app.js` (2 800 lignes) est découpé en petits fichiers, chargés **dans cet ordre** par `index.html`
-(après `i18n.js` et `badges.js`). Ce sont des scripts classiques : ce qu'un fichier déclare est visible des suivants.
+(`fete.js` et `boot.js` dans `<head>`, puis les 15 autres après `i18n.js` et `badges.js`). Ce sont des scripts classiques : ce qu'un fichier déclare est visible des suivants.
 
 | Fichier | Contenu |
 | --- | --- |
+| `fete.js` | détection du décor de fête (chargé dans `<head>`) |
+| `boot.js` | pré-réglage du thème et masquage atomique à l'ouverture (chargé dans `<head>`) |
 | `donnees.js` | constantes, missions du jour, quêtes (règles des badges) |
 | `etat.js` | état par défaut, nettoyage d'une sauvegarde, petits outils communs |
 | `stockage.js` | lecture et écriture sur l'appareil, contenu abîmé mis de côté |

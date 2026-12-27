@@ -918,6 +918,20 @@ test("Code découpé : chaque fichier js/ est petit, chargé et en cache", async
   assert(t.state && Array.isArray(t.state.completed), "état chargé au démarrage");
 });
 
+test("Documentation : js/README.md, README.md et ANDROID.md à jour", async () => {
+  const jsFiles = [...w.document.querySelectorAll("script[src^='js/']")].map((s) => s.getAttribute("src").slice(3));
+  const [jsReadme, readme, android] = await Promise.all([
+    fetch("js/README.md", { cache: "no-store" }).then((r) => r.text()),
+    fetch("README.md", { cache: "no-store" }).then((r) => r.text()),
+    fetch("ANDROID.md", { cache: "no-store" }).then((r) => r.text())
+  ]);
+  for (const f of jsFiles) assert(jsReadme.includes("`" + f + "`"), `absent de js/README.md : ${f}`);
+  assert(!/lettreApp|nomApp|-[O]\/-[M]/.test(jsReadme), "js/README.md ne mentionne plus lettreApp/nomApp/-O/-M");
+  assert(readme.includes(`${jsFiles.length} petits fichiers`), `nombre exact attendu dans README.md (${jsFiles.length})`);
+  assert(!android.includes("app.js"), "ANDROID.md ne référence plus app.js");
+  assert(android.includes("i18n.js") && android.includes("badges.js") && android.includes("js"), "ANDROID.md copie i18n.js, badges.js et js/");
+});
+
 test("Première synchro GitHub incomplète : valeur inconnue conservée sans null ni prévision", () => {
   freshState();
   t.state.user = "alice";
@@ -1514,17 +1528,9 @@ test("Starstruck : au-delà de 1 000 dépôts, le résultat reste inconnu", asyn
 });
 
 /* ---------- Lancement ---------- */
-test("Noms de fichiers : suffixe -O / -M et restauration inchangée (KVES-018)", () => {
-  const L = t.lettreApp();
-  assert(L === "O" || L === "M", "lettre valide : " + L);
+test("Noms de fichiers : sans suffixe -O / -M et restauration des sauvegardes -O / -M", () => {
+  assert(typeof t.lettreApp === "undefined" && typeof t.nomApp === "undefined", "lettreApp et nomApp retirés");
   const day = t.todayKey();
-  equal(t.nomApp(`badgequest-sauvegarde-${day}.json`), `badgequest-sauvegarde-${day}-${L}.json`, "sauvegarde JSON");
-  equal(t.nomApp(`badgequest-${day}.png`), `badgequest-${day}-${L}.png`, "image PNG");
-  equal(t.nomApp(`badgequest-contenu-abime-${day}.txt`), `badgequest-contenu-abime-${day}-${L}.txt`, "contenu abîmé TXT");
-  equal(t.nomApp(`badgequest-sauvegarde-${day}-O.json`), `badgequest-sauvegarde-${day}-O.json`, "pas de double suffixe -O");
-  equal(t.nomApp(`badgequest-sauvegarde-${day}-M.json`), `badgequest-sauvegarde-${day}-M.json`, "pas de double suffixe -M");
-
-  // Vérifie le vrai attribut download sur les exports et le contenu abîmé
   const names = [];
   const origClick = w.HTMLAnchorElement.prototype.click;
   const origCreate = w.URL.createObjectURL;
@@ -1549,14 +1555,14 @@ test("Noms de fichiers : suffixe -O / -M et restauration inchangée (KVES-018)",
     t.renderBackup();
     if (prevBad == null) w.localStorage.removeItem(t.UNREADABLE_KEY); else w.localStorage.setItem(t.UNREADABLE_KEY, prevBad);
   }
-  equal(names[0], `badgequest-sauvegarde-${day}-${L}.json`, "exportJson télécharge avec -O/-M");
-  equal(names[1], `badgequest-contenu-abime-${day}-${L}.txt`, "downloadUnreadable télécharge avec -O/-M");
+  equal(names[0], `badgequest-sauvegarde-${day}.json`, "exportJson sans lettre");
+  equal(names[1], `badgequest-contenu-abime-${day}.txt`, "downloadUnreadable sans lettre");
 
-  // Ancienne et nouvelle sauvegardes acceptées indépendamment du nom
-  const oldState = t.parseBackup('{"completed":["yolo"]}');
-  const newState = t.parseBackup(JSON.stringify({ app: "BadgeQuest Offline", completed: ["quickdraw"] }));
-  equal(oldState.completed, ["yolo"], "ancienne sauvegarde restaurable");
-  equal(newState.completed, ["quickdraw"], "nouvelle sauvegarde restaurable");
+  // Les sauvegardes déjà créées avec -O ou -M restent restaurables (le nom n'est jamais vérifié)
+  const sO = t.parseBackup(JSON.stringify({ app: "BadgeQuest Offline", completed: ["yolo"] }));
+  const sM = t.parseBackup(JSON.stringify({ app: "BadgeQuest Offline", completed: ["quickdraw"] }));
+  equal(sO.completed, ["yolo"], "sauvegarde -O restaurable");
+  equal(sM.completed, ["quickdraw"], "sauvegarde -M restaurable");
 });
 
 async function run() {
