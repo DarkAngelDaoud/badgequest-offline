@@ -8,18 +8,18 @@ L'ancien `app.js` (2 800 lignes) est découpé en petits fichiers, chargés **da
 | `fete.js` | détection du décor de fête (chargé dans `<head>`) |
 | `boot.js` | pré-réglage du thème et masquage atomique à l'ouverture (chargé dans `<head>`) |
 | `donnees.js` | constantes, missions du jour, quêtes (règles des badges) |
-| `etat.js` | état par défaut, nettoyage d'une sauvegarde, outils communs (`lettreApp`, `nomApp` : suffixe `-O`/`-M` iPad compris) |
-| `stockage.js` | lecture et écriture sur l'appareil, contenu abîmé téléchargé (`-O`/`-M`) |
+| `etat.js` | état par défaut, nettoyage d'une sauvegarde, petits outils communs |
+| `stockage.js` | lecture et écriture sur l'appareil, contenu abîmé mis de côté |
 | `alertes.js` | son, vibration, écran allumé, notifications |
 | `quetes.js` | progression, rendu de l'accueil et des cartes, célébrations |
 | `chrono.js` | chrono de quête |
 | `git.js` | générateur de commandes Git |
-| `sauvegarde.js` | export JSON (`-O`/`-M`) / import (sans dépendre du nom), sauvegarde auto hebdomadaire, journal |
+| `sauvegarde.js` | export / import, sauvegarde auto chaque semaine, journal |
 | `reglages.js` | installation (PWA), notifications, rappel, thèmes |
 | `synchro.js` | synchro GitHub, historique, alerte nouveau badge, hors ligne, prévision |
 | `ajuster.js` | « Ajuster avec mon profil GitHub », origine de chaque badge (vérifié, calculé, estimé, noté) |
 | `graphiques.js` | graphique par semaine, calendrier, série de contributions |
-| `partage.js` | partage et téléchargement en image PNG (`-O`/`-M`), accueil, langue |
+| `partage.js` | partage en image, accueil, langue |
 | `social.js` | profil public, amis suivis, raccourcis de l'icône |
 | `demarrage.js` | lecture de la sauvegarde, démarrage, API du mode test |
 
