@@ -108,8 +108,14 @@ function renderBackup() {
 
 function setupBackup() {
   $("backup-toggle").addEventListener("change", (e) => {
+    const prevAuto = state.backup.auto;
     state.backup.auto = e.target.checked;
-    saveState();
+    if (!saveState()) {
+      state.backup.auto = prevAuto;
+      renderBackup();
+      toast(T("Enregistrement impossible : réglage du rappel non modifié."), true);
+      return;
+    }
     renderBackup();
     toast(state.backup.auto ? T("💾 Rappel de sauvegarde chaque semaine activé") : T("Rappel de sauvegarde coupé"));
   });
@@ -364,6 +370,10 @@ function setupLog() {
     const input = $("log-input");
     const text = input.value.trim();
     if (!text) return;
+    const prevLog = state.log.slice();
+    const prevNotesToday = { ...state.notesToday };
+    const prevBonusXp = state.bonusXp;
+    const prevStreak = { ...state.streak };
     addLog(`📝 ${text}`);
     const today = todayKey();
     if (state.notesToday.day !== today) state.notesToday = { day: today, count: 0 };
@@ -371,9 +381,23 @@ function setupLog() {
       state.notesToday.count += 1;
       state.bonusXp += BONUS.note;
     }
-    bumpStreak();
+    const streakChanged = state.streak.lastDay !== today;
+    if (streakChanged) {
+      state.streak.count = state.streak.lastDay === yesterdayKey() ? state.streak.count + 1 : 1;
+      state.streak.lastDay = today;
+    }
+    if (!saveState()) {
+      state.log = prevLog;
+      state.notesToday = prevNotesToday;
+      state.bonusXp = prevBonusXp;
+      state.streak = prevStreak;
+      renderLog();
+      renderStatus();
+      toast(T("Enregistrement impossible : note conservée."), true);
+      return;
+    }
     input.value = "";
-    saveState();
+    if (streakChanged && state.streak.count > 1) toast(T("🔥 Série de {n} jours !", { n: state.streak.count }));
     renderLog();
     renderStatus();
   });

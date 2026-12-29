@@ -1739,6 +1739,70 @@ test("BQ-3 : confirmExport restaure l'état et n'annonce aucun succès si saveSt
   }
 });
 
+test("BQ-3 : échec saveState() du rappel restaure l'état et n'annonce pas de succès", () => {
+  freshState();
+  t.state.backup.auto = false;
+  assert(t.saveState(), "état initial enregistré");
+  t.renderBackup();
+  const storedBefore = w.localStorage.getItem(t.STORAGE_KEY);
+  const proto = w.Storage.prototype, realSetItem = proto.setItem;
+  proto.setItem = function (key, value) {
+    if (key === t.STORAGE_KEY) throw new w.DOMException("plein", "QuotaExceededError");
+    return realSetItem.call(this, key, value);
+  };
+  try {
+    const toggle = $("backup-toggle");
+    toggle.checked = true;
+    toggle.dispatchEvent(new w.Event("change"));
+    equal(t.state.backup.auto, false, "réglage rappel restauré en mémoire");
+    equal(toggle.checked, false, "case à cocher restaurée");
+    equal(w.localStorage.getItem(t.STORAGE_KEY), storedBefore, "stockage inchangé");
+    assert(/Enregistrement impossible/i.test($("toast").textContent), "message d'erreur affiché");
+    assert(!/activé|coupé/i.test($("toast").textContent), "aucune annonce de rappel enregistré");
+    assert($("toast").classList.contains("error"), "toast en erreur");
+  } finally {
+    proto.setItem = realSetItem;
+    t.saveState();
+  }
+});
+
+test("BQ-1 : échec saveState() lors de l'ajout d'une note préserve la saisie et restaure l'état", () => {
+  freshState();
+  t.state.log = [{ t: Date.now(), text: "Note existante" }];
+  t.state.notesToday = { day: "", count: 0 };
+  t.state.bonusXp = 5;
+  t.state.streak = { count: 1, lastDay: "" };
+  assert(t.saveState(), "état initial enregistré");
+  t.renderAll();
+  const storedBefore = w.localStorage.getItem(t.STORAGE_KEY);
+  const logBefore = JSON.stringify(t.state.log);
+  const notesBefore = JSON.stringify(t.state.notesToday);
+  const streakBefore = JSON.stringify(t.state.streak);
+  const input = $("log-input");
+  input.value = "Ma saisie à préserver";
+  const proto = w.Storage.prototype, realSetItem = proto.setItem;
+  proto.setItem = function (key, value) {
+    if (key === t.STORAGE_KEY) throw new w.DOMException("plein", "QuotaExceededError");
+    return realSetItem.call(this, key, value);
+  };
+  try {
+    $("log-form").dispatchEvent(new w.Event("submit", { cancelable: true }));
+    equal(input.value, "Ma saisie à préserver", "contenu du formulaire conservé");
+    equal(JSON.stringify(t.state.log), logBefore, "journal restauré");
+    equal(JSON.stringify(t.state.notesToday), notesBefore, "compteur du jour restauré");
+    equal(t.state.bonusXp, 5, "bonusXp restauré");
+    equal(JSON.stringify(t.state.streak), streakBefore, "série restaurée");
+    equal(w.localStorage.getItem(t.STORAGE_KEY), storedBefore, "stockage inchangé");
+    assert(/Enregistrement impossible/i.test($("toast").textContent), "message d'erreur visible");
+    assert(!/Série de/i.test($("toast").textContent), "pas de faux toast de série");
+    assert($("toast").classList.contains("error"), "toast en erreur");
+  } finally {
+    input.value = "";
+    proto.setItem = realSetItem;
+    t.saveState();
+  }
+});
+
 test("BQ-4 : refus explicite des sauvegardes de version future", () => {
   freshState();
   for (const v of [t.SAVE_VERSION + 1, 999, String(t.SAVE_VERSION + 10)]) {
