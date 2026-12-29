@@ -49,13 +49,24 @@ function exportJson(auto = false) {
 
 function confirmExport() {
   exportAwaitingConfirm = false;
+  const previousLastAt = state.backup.lastAt;
+  const previousLog = state.log.slice();
   state.backup.lastAt = Date.now();
   addLog(T("💾 Sauvegarde confirmée"));
-  saveState();
+  if (!saveState()) {
+    state.backup.lastAt = previousLastAt;
+    state.log = previousLog;
+    renderLog();
+    renderBackup();
+    focusSaveTarget(["export-btn"]);
+    toast(T("Enregistrement impossible : la date de sauvegarde n'a pas été mise à jour."), true);
+    return false;
+  }
   renderLog();
   renderBackup();
   focusSaveTarget(["export-btn"]);
   toast(T("Date de sauvegarde mise à jour."));
+  return true;
 }
 
 function dismissExport() {
