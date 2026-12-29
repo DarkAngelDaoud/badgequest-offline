@@ -1566,9 +1566,20 @@ test("Noms de fichiers : sans suffixe -O / -M et restauration des sauvegardes -O
   equal(sM.completed, ["quickdraw"], "sauvegarde -M restaurable");
 });
 
-test("BQ-1 : vider le journal demande confirmation et garde une copie de secours", () => {
+test("BQ-1 : vider le journal est isolé de RESCUE_KEY, préserve 2 badges après réinitialisation et gère l'échec saveState()", () => {
   freshState();
   w.localStorage.removeItem(t.RESCUE_KEY);
+  w.localStorage.removeItem(t.LOG_RESCUE_KEY);
+
+  // Scénario obligatoire : 2 badges -> tout réinitialiser -> ajouter une note -> Vider confirmé -> 2 badges récupérables
+  t.state.completed = ["yolo", "quickdraw"];
+  t.saveState();
+  t.resetAll();
+  t.resetAll();
+  equal(t.state.completed, [], "après réinitialisation : progression vidée");
+  const rAfterReset = t.readRescue();
+  assert(rAfterReset && rAfterReset.state.completed.includes("yolo") && rAfterReset.state.completed.includes("quickdraw"), "RESCUE_KEY contient les 2 badges");
+
   t.state.log = [{ t: Date.now(), text: "Note importante" }];
   t.saveState();
   t.renderAll();
@@ -1578,26 +1589,55 @@ test("BQ-1 : vider le journal demande confirmation et garde une copie de secours
   equal(btn.textContent, "Confirmer ?", "1er clic : libellé de confirmation");
   btn.click();
   equal(t.state.log.length, 0, "2e clic : journal vidé");
-  const r = t.readRescue();
-  assert(r && r.state.log.length === 1 && r.state.log[0].text === "Note importante", "copie de secours contient la note");
-  assert(!$("rescue-row").classList.contains("hidden"), "bandeau de secours visible");
-  // Retour en arrière via undoReplace
+
+  // Vérifier que RESCUE_KEY (2 badges) est restée INTACTE
+  const rAfterClear = t.readRescue();
+  assert(rAfterClear && rAfterClear.state.completed.includes("yolo") && rAfterClear.state.completed.includes("quickdraw"), "RESCUE_KEY toujours intacte avec les 2 badges");
+
+  // Vérifier la copie de secours séparée du journal
+  const lr = t.readLogRescue();
+  assert(lr && lr.log.length === 1 && lr.log[0].text === "Note importante", "LOG_RESCUE_KEY contient la note");
+  assert(!$("log-rescue-row").classList.contains("hidden"), "bandeau de secours du journal visible");
+  assert(t.restoreLogRescue(), "restauration du journal réussie");
+  equal(t.state.log.length, 1, "note du journal restaurée");
+
+  // Vérifier que undoReplace() récupère bien les 2 badges
   t.undoReplace();
-  equal(t.state.log.length, 1, "copie de secours restaure le journal");
-  // Échec de keepRescue : journal conservé
+  assert(t.state.completed.includes("yolo") && t.state.completed.includes("quickdraw"), "les 2 badges sont récupérables via undoReplace");
+
+  // Échec de keepLogRescue : journal conservé et pas de faux succès
+  t.state.log = [{ t: Date.now(), text: "Note protégée" }];
+  t.saveState();
   const origSet = w.Storage.prototype.setItem;
-  w.Storage.prototype.setItem = function (k, v) { if (k === t.RESCUE_KEY) throw new Error("quota"); return origSet.call(this, k, v); };
+  w.Storage.prototype.setItem = function (k, v) { if (k === t.LOG_RESCUE_KEY) throw new Error("quota"); return origSet.call(this, k, v); };
   try {
     btn.click();
     btn.click();
-    equal(t.state.log.length, 1, "copie impossible : journal conservé");
+    equal(t.state.log.length, 1, "copie journal impossible : journal conservé");
+    assert(!/Journal vidé/i.test($("toast").textContent), "pas de faux succès sur échec de copie journal");
   } finally {
     w.Storage.prototype.setItem = origSet;
+  }
+
+  // Échec de saveState() : journal restauré, LOG_RESCUE_KEY annulée et pas de faux succès
+  const oldLrRaw = w.localStorage.getItem(t.LOG_RESCUE_KEY);
+  w.Storage.prototype.setItem = function (k, v) { if (k === t.STORAGE_KEY) throw new Error("quota-state"); return origSet.call(this, k, v); };
+  try {
+    btn.click();
+    btn.click();
+    equal(t.state.log.length, 1, "échec saveState() : journal conservé");
+    equal(w.localStorage.getItem(t.LOG_RESCUE_KEY), oldLrRaw, "échec saveState() : LOG_RESCUE_KEY annulée");
+    assert(!/Journal vidé/i.test($("toast").textContent), "échec saveState() : pas de faux succès");
+    assert(/Enregistrement impossible/i.test($("toast").textContent), "échec saveState() : message d'erreur explicite");
+  } finally {
+    w.Storage.prototype.setItem = origSet;
+    t.saveState(); // réinitialise saveFailed proprement
     w.localStorage.removeItem(t.RESCUE_KEY);
+    w.localStorage.removeItem(t.LOG_RESCUE_KEY);
   }
 });
 
-test("BQ-2 : vérification nuancée de la persistance du stockage", async () => {
+test("BQ-2 : vérification nuancée de la persistance du stockage et rafraîchissement FR/EN", async () => {
   freshState();
   const res = {
     already: await t.checkStoragePersistence({ persisted: async () => true, persist: async () => { throw new Error("inutile"); } }),
@@ -1614,10 +1654,21 @@ test("BQ-2 : vérification nuancée de la persistance du stockage", async () => 
   assert(/non accordé/i.test($("storage-status").textContent), "refus affiché");
   t.renderStorageStatus("unsupported");
   assert(/non pris en charge/i.test($("storage-status").textContent), "API absente affichée");
+
+  // Bascule FR -> EN -> FR via renderAll() / #lang-btn
+  t.state.lang = "fr";
+  t.renderAll();
+  t.renderStorageStatus("denied");
+  assert(/non accordé/i.test($("storage-status").textContent), "FR initial");
+  $("lang-btn").click();
+  assert(/not granted/i.test($("storage-status").textContent), "bascule FR -> EN met à jour #storage-status");
+  $("lang-btn").click();
+  assert(/non accordé/i.test($("storage-status").textContent), "bascule EN -> FR met à jour #storage-status");
 });
 
-test("BQ-3 : exportJson ne marque pas lastAt avant confirmation ni sur blocage/annulation", () => {
+test("BQ-3 : exportJson ne marque pas lastAt avant confirmation et restaure le focus clavier", () => {
   freshState();
+  t.closeProfile();
   const origClick = w.HTMLAnchorElement.prototype.click;
   const origCreate = w.URL.createObjectURL;
   const origRevoke = w.URL.revokeObjectURL;
@@ -1630,21 +1681,30 @@ test("BQ-3 : exportJson ne marque pas lastAt avant confirmation ni sur blocage/a
     equal([blocked, t.state.backup.lastAt], [false, null], "bloqué : retourne false et lastAt inchangé");
     assert($("backup-confirm-row").classList.contains("hidden"), "bloqué : pas de demande de confirmation");
 
-    // 2) Téléchargement lancé puis annulé par l'utilisateur
+    // 2) Depuis #backup-now-btn -> focus va sur #backup-confirm-btn (jamais BODY)
     w.HTMLAnchorElement.prototype.click = function () {};
+    t.renderBackup();
+    $("backup-now-btn").focus();
     const launched = t.exportJson(false);
     equal([launched, t.state.backup.lastAt], [true, null], "lancé : lastAt reste null avant confirmation");
     assert(!$("backup-confirm-row").classList.contains("hidden"), "confirmation visible");
+    equal(w.document.activeElement.id, "backup-confirm-btn", "focus placé sur backup-confirm-btn");
+
+    // 3) Annulation -> focus revient sur #backup-now-btn (jamais BODY)
     t.dismissExport();
     equal(t.state.backup.lastAt, null, "annulé : lastAt reste null");
     assert(!$("backup-reminder").classList.contains("hidden"), "rappel discret réaffiché");
+    equal(w.document.activeElement.id, "backup-now-btn", "focus restauré sur backup-now-btn après annulation");
 
-    // 3) Téléchargement confirmé
+    // 4) Confirmation -> focus revient sur #export-btn (jamais BODY)
+    t.renderBackup();
+    $("backup-now-btn").focus();
     t.exportJson(false);
     t.confirmExport();
     assert(typeof t.state.backup.lastAt === "number" && t.state.backup.lastAt > 0, "confirmé : lastAt enregistré");
     assert($("backup-confirm-row").classList.contains("hidden"), "confirmation refermée");
     assert($("backup-reminder").classList.contains("hidden"), "rappel masqué après confirmation");
+    equal(w.document.activeElement.id, "export-btn", "focus restauré sur export-btn après confirmation");
   } finally {
     w.HTMLAnchorElement.prototype.click = origClick;
     w.URL.createObjectURL = origCreate;

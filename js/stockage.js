@@ -127,7 +127,11 @@ const STORAGE_STATUS_MSG = {
   error: "Impossible de vérifier la persistance du stockage ici : exporte des sauvegardes régulières."
 };
 
-function renderStorageStatus(status) {
+let lastStorageStatus = null;
+
+function renderStorageStatus(status = lastStorageStatus) {
+  if (!status) return;
+  lastStorageStatus = status;
   const el = $("storage-status");
   if (!el) return;
   el.textContent = T(STORAGE_STATUS_MSG[status] || STORAGE_STATUS_MSG.unsupported);

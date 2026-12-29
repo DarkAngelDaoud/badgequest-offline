@@ -525,7 +525,12 @@ const I18N_EN = {
   "État de persistance du stockage non pris en charge par ce navigateur : exporte des sauvegardes régulières.": "Storage persistence status is not supported by this browser: export regular backups.",
   "Impossible de vérifier la persistance du stockage ici : exporte des sauvegardes régulières.": "Could not check storage persistence here: export regular backups.",
   "Cette sauvegarde vient d'une version plus récente ({v}) : mets BadgeQuest à jour avant de l'importer.": "This backup comes from a newer version ({v}): update BadgeQuest before importing it.",
-  "GitHub met trop de temps à répondre. Tes derniers chiffres sont gardés.": "GitHub is taking too long to respond. Your latest figures are kept."
+  "GitHub met trop de temps à répondre. Tes derniers chiffres sont gardés.": "GitHub is taking too long to respond. Your latest figures are kept.",
+  "↩️ Restaurer le journal": "↩️ Restore the log",
+  "Journal sauvegardé le {date} à {time}.": "Log saved on {date} at {time}.",
+  "Enregistrement impossible : journal conservé.": "Could not save: log kept.",
+  "Enregistrement impossible : journal non restauré.": "Could not save: log not restored.",
+  "↩️ Journal restauré": "↩️ Log restored"
 };
 
 let LANG = "fr";

@@ -5,7 +5,18 @@
 /* ---------- Export / import ---------- */
 let exportAwaitingConfirm = false;
 
+function focusSaveTarget(ids) {
+  for (const id of ids) {
+    const el = $(id);
+    if (el && !el.hidden && !el.closest(".hidden") && typeof el.focus === "function") {
+      try { el.focus(); } catch (_) {}
+      return;
+    }
+  }
+}
+
 function exportJson(auto = false) {
+  const fromReminder = !!(document.activeElement && document.activeElement.id === "backup-now-btn");
   const data = JSON.stringify(Object.assign({ app: "BadgeQuest Offline", exportedAt: new Date().toISOString() }, state), null, 2);
   let url = null;
   try {
@@ -21,6 +32,7 @@ function exportJson(auto = false) {
     if (url) try { URL.revokeObjectURL(url); } catch (_) {}
     exportAwaitingConfirm = false;
     renderBackup();
+    if (fromReminder) focusSaveTarget(["backup-now-btn", "export-btn"]);
     toast(T("Export impossible ou bloqué par ce navigateur. Réessaie."), true);
     return false;
   }
@@ -28,6 +40,9 @@ function exportJson(auto = false) {
   // Ne pas marquer lastAt avant confirmation fiable : un téléchargement peut être annulé ou bloqué.
   exportAwaitingConfirm = true;
   renderBackup();
+  if (fromReminder || !document.activeElement || document.activeElement === document.body) {
+    focusSaveTarget(["backup-confirm-btn", "export-btn"]);
+  }
   toast(auto ? T("💾 Sauvegarde lancée : vérifie le fichier puis confirme.") : T("💾 Téléchargement lancé : vérifie le fichier puis confirme."));
   return true;
 }
@@ -39,12 +54,14 @@ function confirmExport() {
   saveState();
   renderLog();
   renderBackup();
+  focusSaveTarget(["export-btn"]);
   toast(T("Date de sauvegarde mise à jour."));
 }
 
 function dismissExport() {
   exportAwaitingConfirm = false;
   renderBackup();
+  focusSaveTarget(["backup-now-btn", "export-btn"]);
   toast(T("Sauvegarde non enregistrée comme réussie."));
 }
 
@@ -269,6 +286,66 @@ function resetAll() {
 }
 
 /* ---------- Journal ---------- */
+const LOG_RESCUE_KEY = `${STORAGE_KEY}_journal_secours`;
+
+function keepLogRescue() {
+  try {
+    localStorage.setItem(LOG_RESCUE_KEY, JSON.stringify({ at: Date.now(), log: state.log.slice() }));
+    return true;
+  } catch (e) {
+    console.warn("Copie de secours du journal impossible :", e);
+    return false;
+  }
+}
+
+function readLogRescue() {
+  try {
+    const r = JSON.parse(localStorage.getItem(LOG_RESCUE_KEY));
+    if (!isObj(r) || !cleanTime(r.at) || !Array.isArray(r.log)) return null;
+    const log = r.log
+      .filter((e) => isObj(e) && cleanTime(e.t) && cleanText(e.text))
+      .slice(0, 200)
+      .map((e) => ({ t: cleanTime(e.t), text: cleanText(e.text) }));
+    return log.length ? { at: r.at, log } : null;
+  } catch (e) { return null; }
+}
+
+function rawLogRescue() {
+  try { return localStorage.getItem(LOG_RESCUE_KEY); } catch (e) { return null; }
+}
+
+function putLogRescue(raw) {
+  try { if (raw) localStorage.setItem(LOG_RESCUE_KEY, raw); else localStorage.removeItem(LOG_RESCUE_KEY); } catch (e) { /* stockage bloqué */ }
+}
+
+function renderLogRescue() {
+  const row = $("log-rescue-row");
+  if (!row) return;
+  const r = readLogRescue();
+  row.classList.toggle("hidden", !r);
+  if (r) {
+    const txt = $("log-rescue-text");
+    if (txt) txt.textContent = T("Journal sauvegardé le {date} à {time}.", { date: formatDay(new Date(r.at).toISOString()), time: nowHHMM(new Date(r.at)) });
+  }
+}
+
+function restoreLogRescue() {
+  const r = readLogRescue();
+  if (!r) return false;
+  const prevLog = state.log.slice();
+  state.log = r.log.slice();
+  if (!saveState()) {
+    state.log = prevLog;
+    renderLog();
+    toast(T("Enregistrement impossible : journal non restauré."), true);
+    return false;
+  }
+  renderLog();
+  renderLogRescue();
+  toast(T("↩️ Journal restauré"));
+  return true;
+}
+
 let clearLogArmed = null;
 function setupLog() {
   $("log-form").addEventListener("submit", (e) => {
@@ -289,6 +366,8 @@ function setupLog() {
     renderLog();
     renderStatus();
   });
+  const logRescueBtn = $("log-rescue-btn");
+  if (logRescueBtn) logRescueBtn.addEventListener("click", restoreLogRescue);
   $("clear-log-btn").addEventListener("click", () => {
     if (!state.log.length) return;
     const btn = $("clear-log-btn");
@@ -300,14 +379,25 @@ function setupLog() {
     clearTimeout(clearLogArmed);
     clearLogArmed = null;
     btn.textContent = T("Vider");
-    if (!keepRescue()) {
+    const oldLogRescue = rawLogRescue();
+    const prevLog = state.log.slice();
+    if (!keepLogRescue()) {
       toast(T("Copie de secours impossible : journal conservé."), true);
       return;
     }
     state.log = [];
-    saveState();
+    if (!saveState()) {
+      state.log = prevLog;
+      putLogRescue(oldLogRescue);
+      renderLog();
+      renderLogRescue();
+      toast(T("Enregistrement impossible : journal conservé."), true);
+      return;
+    }
     renderLog();
+    renderLogRescue();
     renderBackup();
     toast(T("Journal vidé (copie de secours gardée)."));
   });
+  renderLogRescue();
 }

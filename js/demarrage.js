@@ -24,6 +24,8 @@ function renderAll() {
   $("sync-user").value = state.user || "";
   $("badge-alert-toggle").checked = state.badgeAlert;
   renderBackup();
+  renderStorageStatus();
+  renderLogRescue();
   renderSync();
   renderBadgeAlert();
 }
@@ -97,7 +99,7 @@ if (TEST_MODE) {
     set exportJson(v) { exportJson = v; },
     STORAGE_KEY, I18N_EN, QUESTS, NEXT_ACTION, DAILY_MISSIONS, init, defaultState, saveState,
     renderAll, computeXp, toggleQuest, questById, isDone, tierIndex, renderStatus,
-    get readFailed() { return readFailed; }, retryRead, checkStoragePersistence, renderStorageStatus, installState, accountChanged, closeAccount, loadState, adoptSaved, renderStorageAlert, get saveFailed() { return saveFailed; }, UNREADABLE_KEY, SAVE_VERSION, normalizeState, parseBackup, askImport, closeImport, undoReplace, readRescue, RESCUE_KEY, startCountdown, timerRunning, togglePause, resetCountdown,
+    get readFailed() { return readFailed; }, retryRead, checkStoragePersistence, renderStorageStatus, installState, accountChanged, closeAccount, loadState, adoptSaved, renderStorageAlert, get saveFailed() { return saveFailed; }, UNREADABLE_KEY, SAVE_VERSION, normalizeState, parseBackup, askImport, closeImport, undoReplace, readRescue, RESCUE_KEY, LOG_RESCUE_KEY, readLogRescue, restoreLogRescue, resetAll, startCountdown, timerRunning, togglePause, resetCountdown,
     dailyIndexFor, nextGoal, completeDaily, compactPrs, countHumanCoCommits, feteFor, applyFete, weeklyCounts, renderCommand,
     drawShareCard, runShortcut, todayKey, prsByDay, calLevel, contributionStreak,
     estimateTier, profileLink, fetchPublicBestRepo, openProfile, closeProfile, addFriend, removeFriend, refreshFriends,
