@@ -529,6 +529,7 @@ const I18N_EN = {
   "↩️ Restaurer le journal": "↩️ Restore the log",
   "Journal sauvegardé le {date} à {time}.": "Log saved on {date} at {time}.",
   "Enregistrement impossible : journal conservé.": "Could not save: log kept.",
+  "Enregistrement impossible : la date de sauvegarde n'a pas été mise à jour.": "Could not save: the backup date was not updated.",
   "Enregistrement impossible : journal non restauré.": "Could not save: log not restored.",
   "↩️ Journal restauré": "↩️ Log restored"
 };
