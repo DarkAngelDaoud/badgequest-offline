@@ -1712,6 +1712,33 @@ test("BQ-3 : exportJson ne marque pas lastAt avant confirmation et restaure le f
   }
 });
 
+test("BQ-3 : confirmExport restaure l'état et n'annonce aucun succès si saveState() échoue", () => {
+  freshState();
+  const previousLastAt = 123456789;
+  t.state.backup.lastAt = previousLastAt;
+  t.state.log = [{ t: Date.now(), text: "Avant confirmation" }];
+  assert(t.saveState(), "état initial enregistré");
+  const storedBefore = w.localStorage.getItem(t.STORAGE_KEY);
+  const previousLog = JSON.stringify(t.state.log);
+  const proto = w.Storage.prototype, realSetItem = proto.setItem;
+  proto.setItem = function (key, value) {
+    if (key === t.STORAGE_KEY) throw new w.DOMException("plein", "QuotaExceededError");
+    return realSetItem.call(this, key, value);
+  };
+  try {
+    equal(t.confirmExport(), false, "échec saveState() propagé");
+    equal(t.state.backup.lastAt, previousLastAt, "ancienne date de sauvegarde restaurée");
+    equal(JSON.stringify(t.state.log), previousLog, "journal restauré");
+    equal(w.localStorage.getItem(t.STORAGE_KEY), storedBefore, "stockage persistant inchangé");
+    assert(/Enregistrement impossible/i.test($("toast").textContent), "message d'erreur visible");
+    assert(!/Date de sauvegarde mise à jour/i.test($("toast").textContent), "aucun faux succès");
+    assert($("toast").classList.contains("error"), "toast en erreur");
+  } finally {
+    proto.setItem = realSetItem;
+    t.saveState(); // rétablit l'état de test et réinitialise saveFailed
+  }
+});
+
 test("BQ-4 : refus explicite des sauvegardes de version future", () => {
   freshState();
   for (const v of [t.SAVE_VERSION + 1, 999, String(t.SAVE_VERSION + 10)]) {
