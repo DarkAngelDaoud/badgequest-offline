@@ -20,21 +20,31 @@ class SyncError extends Error {
   constructor(message, kind) { super(message); this.kind = kind; }
 }
 
-async function ghGet(path) {
-  let res;
+const SYNC_TIMEOUT_MS = 12000;
+const syncTimeoutErr = () => new SyncError(T("GitHub met trop de temps à répondre. Tes derniers chiffres sont gardés."), "timeout");
+
+async function ghGet(path, timeoutMs = SYNC_TIMEOUT_MS) {
+  const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+  let timedOut = false;
+  const timer = ctrl ? setTimeout(() => { timedOut = true; ctrl.abort(); }, timeoutMs) : null;
   try {
-    res = await fetch(API + path, { headers: { Accept: "application/vnd.github+json" } });
-  } catch (e) {
-    throw new SyncError(T("Pas de connexion à GitHub. Tes derniers chiffres sont gardés."), "offline");
+    let res;
+    try {
+      res = await fetch(API + path, { headers: { Accept: "application/vnd.github+json" }, signal: ctrl ? ctrl.signal : undefined });
+    } catch (e) {
+      throw (timedOut || (e && e.name === "AbortError")) ? syncTimeoutErr() : new SyncError(T("Pas de connexion à GitHub. Tes derniers chiffres sont gardés."), "offline");
+    }
+    if (res.status === 404) throw new SyncError(T("Pseudo GitHub introuvable. Vérifie l'orthographe."), "user");
+    if (res.status === 403 || res.status === 429) {
+      const reset = Number(res.headers.get("x-ratelimit-reset"));
+      const when = reset ? T(" Réessaie après {time}.", { time: nowHHMM(new Date(reset * 1000)) }) : T(" Réessaie dans quelques minutes.");
+      throw new SyncError(T("GitHub limite le nombre de synchros.") + when, "limit");
+    }
+    if (!res.ok) throw new SyncError(T("GitHub a répondu une erreur ({status}).", { status: res.status }), "http");
+    try { return await res.json(); } catch (e) { if (timedOut || (e && e.name === "AbortError")) throw syncTimeoutErr(); throw e; }
+  } finally {
+    if (timer !== null) clearTimeout(timer);
   }
-  if (res.status === 404) throw new SyncError(T("Pseudo GitHub introuvable. Vérifie l'orthographe."), "user");
-  if (res.status === 403 || res.status === 429) {
-    const reset = Number(res.headers.get("x-ratelimit-reset"));
-    const when = reset ? T(" Réessaie après {time}.", { time: nowHHMM(new Date(reset * 1000)) }) : T(" Réessaie dans quelques minutes.");
-    throw new SyncError(T("GitHub limite le nombre de synchros.") + when, "limit");
-  }
-  if (!res.ok) throw new SyncError(T("GitHub a répondu une erreur ({status}).", { status: res.status }), "http");
-  return res.json();
 }
 
 const HISTORY_WEEKS = 18;

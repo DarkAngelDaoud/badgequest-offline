@@ -109,6 +109,30 @@ function downloadUnreadable() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+async function checkStoragePersistence(navStorage = (typeof navigator !== "undefined" ? navigator.storage : null)) {
+  if (!navStorage || typeof navStorage.persisted !== "function") return "unsupported";
+  try {
+    if (await navStorage.persisted()) return "persisted";
+    if (typeof navStorage.persist !== "function") return "denied";
+    return (await navStorage.persist()) ? "persisted" : "denied";
+  } catch (e) {
+    return "error";
+  }
+}
+
+const STORAGE_STATUS_MSG = {
+  persisted: "Stockage durable accordé par ce navigateur (non garanti contre une réinitialisation ou un nettoyage manuel) : garde des sauvegardes régulières.",
+  denied: "Stockage durable non accordé par ce navigateur : tes données peuvent être effacées automatiquement. Exporte des sauvegardes régulières.",
+  unsupported: "État de persistance du stockage non pris en charge par ce navigateur : exporte des sauvegardes régulières.",
+  error: "Impossible de vérifier la persistance du stockage ici : exporte des sauvegardes régulières."
+};
+
+function renderStorageStatus(status) {
+  const el = $("storage-status");
+  if (!el) return;
+  el.textContent = T(STORAGE_STATUS_MSG[status] || STORAGE_STATUS_MSG.unsupported);
+}
+
 function setupStorage() {
   window.addEventListener("storage", (e) => { if (e.key === STORAGE_KEY) adoptSaved(e.newValue); });
   // Page gardée en mémoire puis rouverte : elle n'a pas reçu les messages entre-temps.
@@ -127,4 +151,5 @@ function setupStorage() {
     $("unreadable-alert").classList.add("hidden");
   });
   renderStorageAlert();
+  if (!TEST_MODE) checkStoragePersistence().then(renderStorageStatus);
 }

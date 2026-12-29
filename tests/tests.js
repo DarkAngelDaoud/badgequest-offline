@@ -685,6 +685,7 @@ test("Import : des champs abîmés ne provoquent plus d'erreur", () => {
   for (const key of Object.keys(t.defaultState())) {
     for (const v of junk) {
       if (key === "completed" && !Array.isArray(v)) continue;
+      if (key === "version" && typeof v === "number" && v > t.SAVE_VERSION) continue;
       freshState();
       const s = t.parseBackup(JSON.stringify(Object.assign({ completed: [] }, { [key]: v })));
       s.lang = "fr";
@@ -1563,6 +1564,134 @@ test("Noms de fichiers : sans suffixe -O / -M et restauration des sauvegardes -O
   const sM = t.parseBackup(JSON.stringify({ app: "BadgeQuest Offline", completed: ["quickdraw"] }));
   equal(sO.completed, ["yolo"], "sauvegarde -O restaurable");
   equal(sM.completed, ["quickdraw"], "sauvegarde -M restaurable");
+});
+
+test("BQ-1 : vider le journal demande confirmation et garde une copie de secours", () => {
+  freshState();
+  w.localStorage.removeItem(t.RESCUE_KEY);
+  t.state.log = [{ t: Date.now(), text: "Note importante" }];
+  t.saveState();
+  t.renderAll();
+  const btn = $("clear-log-btn");
+  btn.click();
+  equal(t.state.log.length, 1, "1er clic : journal intact");
+  equal(btn.textContent, "Confirmer ?", "1er clic : libellé de confirmation");
+  btn.click();
+  equal(t.state.log.length, 0, "2e clic : journal vidé");
+  const r = t.readRescue();
+  assert(r && r.state.log.length === 1 && r.state.log[0].text === "Note importante", "copie de secours contient la note");
+  assert(!$("rescue-row").classList.contains("hidden"), "bandeau de secours visible");
+  // Retour en arrière via undoReplace
+  t.undoReplace();
+  equal(t.state.log.length, 1, "copie de secours restaure le journal");
+  // Échec de keepRescue : journal conservé
+  const origSet = w.Storage.prototype.setItem;
+  w.Storage.prototype.setItem = function (k, v) { if (k === t.RESCUE_KEY) throw new Error("quota"); return origSet.call(this, k, v); };
+  try {
+    btn.click();
+    btn.click();
+    equal(t.state.log.length, 1, "copie impossible : journal conservé");
+  } finally {
+    w.Storage.prototype.setItem = origSet;
+    w.localStorage.removeItem(t.RESCUE_KEY);
+  }
+});
+
+test("BQ-2 : vérification nuancée de la persistance du stockage", async () => {
+  freshState();
+  const res = {
+    already: await t.checkStoragePersistence({ persisted: async () => true, persist: async () => { throw new Error("inutile"); } }),
+    granted: await t.checkStoragePersistence({ persisted: async () => false, persist: async () => true }),
+    denied: await t.checkStoragePersistence({ persisted: async () => false, persist: async () => false }),
+    noPersist: await t.checkStoragePersistence({ persisted: async () => false }),
+    absent: await t.checkStoragePersistence(null),
+    err: await t.checkStoragePersistence({ persisted: async () => { throw new Error("bloque"); } })
+  };
+  equal(res, { already: "persisted", granted: "persisted", denied: "denied", noPersist: "denied", absent: "unsupported", err: "error" }, "tous les cas d'API gérés");
+  t.renderStorageStatus("persisted");
+  assert(/non garanti/i.test($("storage-status").textContent), "pas de promesse absolue");
+  t.renderStorageStatus("denied");
+  assert(/non accordé/i.test($("storage-status").textContent), "refus affiché");
+  t.renderStorageStatus("unsupported");
+  assert(/non pris en charge/i.test($("storage-status").textContent), "API absente affichée");
+});
+
+test("BQ-3 : exportJson ne marque pas lastAt avant confirmation ni sur blocage/annulation", () => {
+  freshState();
+  const origClick = w.HTMLAnchorElement.prototype.click;
+  const origCreate = w.URL.createObjectURL;
+  const origRevoke = w.URL.revokeObjectURL;
+  w.URL.createObjectURL = () => "blob:bq3";
+  w.URL.revokeObjectURL = () => {};
+  try {
+    // 1) Téléchargement bloqué (click lève une erreur)
+    w.HTMLAnchorElement.prototype.click = function () { throw new Error("blocked"); };
+    const blocked = t.exportJson(false);
+    equal([blocked, t.state.backup.lastAt], [false, null], "bloqué : retourne false et lastAt inchangé");
+    assert($("backup-confirm-row").classList.contains("hidden"), "bloqué : pas de demande de confirmation");
+
+    // 2) Téléchargement lancé puis annulé par l'utilisateur
+    w.HTMLAnchorElement.prototype.click = function () {};
+    const launched = t.exportJson(false);
+    equal([launched, t.state.backup.lastAt], [true, null], "lancé : lastAt reste null avant confirmation");
+    assert(!$("backup-confirm-row").classList.contains("hidden"), "confirmation visible");
+    t.dismissExport();
+    equal(t.state.backup.lastAt, null, "annulé : lastAt reste null");
+    assert(!$("backup-reminder").classList.contains("hidden"), "rappel discret réaffiché");
+
+    // 3) Téléchargement confirmé
+    t.exportJson(false);
+    t.confirmExport();
+    assert(typeof t.state.backup.lastAt === "number" && t.state.backup.lastAt > 0, "confirmé : lastAt enregistré");
+    assert($("backup-confirm-row").classList.contains("hidden"), "confirmation refermée");
+    assert($("backup-reminder").classList.contains("hidden"), "rappel masqué après confirmation");
+  } finally {
+    w.HTMLAnchorElement.prototype.click = origClick;
+    w.URL.createObjectURL = origCreate;
+    w.URL.revokeObjectURL = origRevoke;
+  }
+});
+
+test("BQ-4 : refus explicite des sauvegardes de version future", () => {
+  freshState();
+  for (const v of [t.SAVE_VERSION + 1, 999, String(t.SAVE_VERSION + 10)]) {
+    let err = null;
+    try { t.parseBackup(JSON.stringify({ version: v, completed: ["quickdraw"] })); } catch (e) { err = e; }
+    assert(err && err.code === "FUTURE_VERSION", `version ${v} refusée`);
+  }
+  const okCurrent = t.parseBackup(JSON.stringify({ version: t.SAVE_VERSION, completed: ["yolo"] }));
+  equal(okCurrent.completed, ["yolo"], "version courante acceptée");
+  const okLegacy = t.parseBackup(JSON.stringify({ completed: ["quickdraw"] }));
+  equal(okLegacy.completed, ["quickdraw"], "ancienne sauvegarde sans version acceptée");
+});
+
+test("BQ-5 : ghGet expire proprement avec AbortController et nettoie le timer", async () => {
+  const origFetch = w.fetch;
+  const origClear = w.clearTimeout;
+  let aborted = false, cleared = 0;
+  w.clearTimeout = function (id) { cleared++; return origClear.call(w, id); };
+  w.fetch = function (_url, opts) {
+    return new Promise((_resolve, reject) => {
+      if (opts && opts.signal) {
+        opts.signal.addEventListener("abort", () => {
+          aborted = true;
+          const e = new Error("Aborted");
+          e.name = "AbortError";
+          reject(e);
+        });
+      }
+    });
+  };
+  try {
+    let err = null;
+    try { await t.ghGet("/users/octocat", 40); } catch (e) { err = e; }
+    assert(err && err.kind === "timeout", "erreur timeout levée");
+    assert(aborted, "signal AbortController déclenché");
+    assert(cleared >= 1, "clearTimeout appelé");
+  } finally {
+    w.fetch = origFetch;
+    w.clearTimeout = origClear;
+  }
 });
 
 async function run() {

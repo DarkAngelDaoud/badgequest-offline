@@ -365,9 +365,19 @@
         <button id="reset-all-btn" type="button" class="danger">🗑️ Tout réinitialiser</button>
       </div>
       <div class="row">
-        <label class="toggle"><input type="checkbox" id="backup-toggle" checked /> 🗓️ Sauvegarde automatique chaque semaine</label>
+        <label class="toggle"><input type="checkbox" id="backup-toggle" checked /> 🗓️ Rappel de sauvegarde chaque semaine</label>
       </div>
       <p class="small muted" id="backup-status" aria-live="polite"></p>
+      <div class="row rescue-row hidden" id="backup-reminder" role="status" aria-live="polite">
+        <span class="small muted">Pense à exporter une sauvegarde récente de ta progression.</span>
+        <button id="backup-now-btn" type="button" class="secondary small-btn">⬇️ Exporter maintenant</button>
+      </div>
+      <div class="row rescue-row hidden" id="backup-confirm-row" role="status" aria-live="polite">
+        <span class="small muted">Le fichier s'est bien téléchargé ?</span>
+        <button id="backup-confirm-btn" type="button" class="secondary small-btn">Oui, sauvegardé</button>
+        <button id="backup-dismiss-btn" type="button" class="link small-btn">Non / annulé</button>
+      </div>
+      <p class="small muted" id="storage-status" aria-live="polite"></p>
       <div class="row rescue-row hidden" id="rescue-row">
         <span class="small muted" id="rescue-text"></span>
         <button id="rescue-btn" type="button" class="secondary small-btn">↩️ Revenir à cette copie</button>
