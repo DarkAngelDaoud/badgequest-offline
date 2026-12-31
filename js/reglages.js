@@ -172,7 +172,7 @@ const FETE_VOEU_TEXT = {
   "fete.v.maroc": "Royaume du Maroc — Héritage et fierté",
   "fete.v.ma.0111": "Manifeste de l'Indépendance",
   "fete.v.ma.0730": "Fête du Trône",
-  "fete.v.ma.0814": "Récupération de Oued Eddahab",
+  "fete.v.ma.0814": "Récupération d'Oued Eddahab",
   "fete.v.ma.0820": "Révolution du Roi et du Peuple",
   "fete.v.ma.0821": "Fête de la Jeunesse",
   "fete.v.ma.1031": "Fête de l'Unité",
